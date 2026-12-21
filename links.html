@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PVA SPORT · Enlaces</title>
+<meta name="description" content="PVA SPORT · Streaming deportivo de fútbol amateur. WhatsApp, Instagram, YouTube y Facebook.">
+<meta property="og:title" content="PVA SPORT · Streaming Deportivo">
+<meta property="og:description" content="Cotiza tu transmisión por WhatsApp y síguenos en redes.">
+<meta property="og:image" content="img/logo-completo.png">
+<meta name="theme-color" content="#0e0e10">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root{--ink:#0e0e10;--ink2:#18181b;--line:#2a2a2e;--txt:#f3f1ee;--muted:#a19c97;--red:#a00101;--red-hi:#d4161c;--red-dk:#7a0000;--wa:#25d366}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);min-height:100vh;
+  background:radial-gradient(520px 420px at 50% -60px,rgba(160,1,1,.55),transparent 70%),var(--ink);
+  opacity:0;transition:opacity .25s}
+body.ready{opacity:1}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:460px;margin:0 auto;padding:36px 18px calc(28px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center}
+.logo{width:190px;height:auto;filter:drop-shadow(0 14px 30px rgba(0,0,0,.55))}
+.bio{color:var(--muted);text-align:center;font-size:.92rem;margin:14px 0 6px;max-width:340px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:.7rem;font-weight:800;letter-spacing:2px;color:#fff;background:rgba(160,1,1,.25);border:1px solid rgba(212,22,28,.55);padding:4px 10px;border-radius:4px;margin-bottom:22px}
+.dot{width:8px;height:8px;background:var(--red-hi);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.3}}
+.links{width:100%;display:flex;flex-direction:column;gap:12px}
+.l{display:flex;align-items:center;gap:14px;width:100%;padding:15px 18px;border-radius:12px;background:var(--ink2);border:1px solid var(--line);font-weight:700;transition:transform .15s,border-color .15s,background .15s}
+.l:hover,.l:focus-visible{transform:translateY(-2px);border-color:#55555c;outline:none}
+.l:active{transform:scale(.98)}
+.l svg{width:24px;height:24px;flex:none;fill:currentColor}
+.l span{flex:1}
+.l small{display:block;font-weight:500;color:var(--muted);font-size:.78rem;margin-top:1px}
+.l::after{content:"›";font-size:1.4rem;color:var(--muted);line-height:1}
+.l.wa{background:var(--wa);border-color:var(--wa);color:#fff;padding:18px}
+.l.wa small{color:rgba(255,255,255,.85)}.l.wa::after{color:#fff}
+.l.ig svg{color:#e1306c}.l.yt svg{color:#ff0033}.l.fb svg{color:#1877f2}.l.tt svg{color:#fff}.l.web svg{color:var(--red-hi)}
+.next{width:100%;margin-top:22px;border-radius:12px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(160,1,1,.28),var(--ink2) 70%);padding:14px 16px;display:flex;align-items:center;gap:14px}
+.next .d{min-width:52px;text-align:center;background:var(--red);border-radius:8px;padding:6px 4px}
+.next .d b{display:block;font-size:1.35rem;line-height:1;font-weight:900}
+.next .d i{font-style:normal;font-size:.65rem;letter-spacing:1px}
+.next .k{font-size:.68rem;letter-spacing:2px;color:var(--red-hi);font-weight:800}
+.next .t{font-weight:800}
+.next .m{font-size:.8rem;color:var(--muted)}
+.icons{display:flex;gap:18px;margin-top:26px}
+.icons a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink2);border:1px solid var(--line)}
+.icons svg{width:20px;height:20px;fill:var(--txt)}
+footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center}
+</style>
+<noscript><style>body{opacity:1}</style></noscript>
+</head>
+<body>
+<main class="wrap">
+  <img class="logo" src="img/logo-completo-blanco.png" alt="PVA Sport · Streaming deportivo" width="900" height="791">
+  <p class="bio" id="bio"></p>
+  <span class="live"><span class="dot"></span>EN VIVO · FÚTBOL AMATEUR</span>
+  <nav class="links" id="links" aria-label="Enlaces de PVA SPORT"></nav>
+  <div id="next"></div>
+  <div class="icons" id="icons"></div>
+  <footer>© <span id="y"></span> PVA SPORT · <span id="city"></span></footer>
+</main>
+<script>
+(async () => {
+  const I = {
+    wa: "M17.5 14.4c-.3-.1-1.7-.8-2-.9-.3-.1-.5-.1-.7.1-.2.3-.8.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.2-.5-2.3-1.4-.9-.8-1.4-1.7-1.6-2-.2-.3 0-.5.1-.6l.4-.5c.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5l-.9-2.2c-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.4s1 2.8 1.2 3c.1.2 2 3.1 4.9 4.3 2.4 1 2.9.8 3.4.7.6-.1 1.7-.7 2-1.4.2-.7.2-1.2.2-1.4-.1-.1-.3-.2-.6-.3zM12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2z",
+    ig: "M12 2.2c3.2 0 3.6 0 4.8.1 3.3.1 4.8 1.7 4.9 4.9.1 1.3.1 1.6.1 4.8s0 3.6-.1 4.8c-.1 3.2-1.7 4.8-4.9 4.9-1.3.1-1.6.1-4.8.1s-3.6 0-4.8-.1c-3.3-.1-4.8-1.7-4.9-4.9C2.2 15.6 2.2 15.2 2.2 12s0-3.6.1-4.8C2.4 3.9 3.9 2.4 7.2 2.3 8.4 2.2 8.8 2.2 12 2.2zM12 0C8.7 0 8.3 0 7.1.1 2.7.3.3 2.7.1 7.1 0 8.3 0 8.7 0 12s0 3.7.1 4.9c.2 4.4 2.6 6.8 7 7C8.3 24 8.7 24 12 24s3.7 0 4.9-.1c4.4-.2 6.8-2.6 7-7 .1-1.2.1-1.6.1-4.9s0-3.7-.1-4.9c-.2-4.4-2.6-6.8-7-7C15.7 0 15.3 0 12 0zm0 5.8a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.4-11.8a1.4 1.4 0 1 0 0 2.9 1.4 1.4 0 0 0 0-2.9z",
+    yt: "M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z",
+    fb: "M24 12a12 12 0 1 0-13.9 11.9v-8.4H7.1V12h3V9.4c0-3 1.8-4.7 4.5-4.7 1.3 0 2.7.2 2.7.2v2.9h-1.5c-1.5 0-2 .9-2 1.9V12h3.3l-.5 3.5h-2.8v8.4A12 12 0 0 0 24 12z",
+    tt: "M12.5 0h3.9c.2 1.9 1 3.6 2.6 4.6 1.1.8 2.4 1.2 3.8 1.3v3.9a9.4 9.4 0 0 1-6.3-2.1v8.6c0 4.6-3.3 7.7-7.6 7.7A7.6 7.6 0 0 1 1.1 16c0-4.4 3.6-7.9 8.4-7.5v4a3.7 3.7 0 0 0-4.4 3.5 3.7 3.7 0 0 0 3.8 3.7c2 0 3.6-1.4 3.6-3.9z",
+    web: "M12 0a12 12 0 1 0 0 24 12 12 0 0 0 0-24zm7.9 7h-3.3a18 18 0 0 0-1.6-4.4A9.6 9.6 0 0 1 19.9 7zM12 2.4c.9 1.3 1.7 2.8 2.1 4.6H9.9c.4-1.7 1.2-3.3 2.1-4.6zM2.7 14a9.7 9.7 0 0 1 0-4h3.7a20 20 0 0 0 0 4H2.7zm1.4 3h3.3c.4 1.6.9 3.1 1.6 4.4A9.6 9.6 0 0 1 4.1 17zm3.3-10H4.1A9.6 9.6 0 0 1 9 2.6 18 18 0 0 0 7.4 7zM12 21.6c-.9-1.3-1.7-2.8-2.1-4.6h4.2c-.4 1.7-1.2 3.3-2.1 4.6zm2.5-7.6H9.5a17.6 17.6 0 0 1 0-4h5a17.6 17.6 0 0 1 0 4zm.5 7.4c.7-1.3 1.3-2.8 1.6-4.4h3.3a9.6 9.6 0 0 1-4.9 4.4zm2.6-7.4a20 20 0 0 0 0-4h3.7a9.7 9.7 0 0 1 0 4h-3.7z",
+    link: "M10.6 13.4a1 1 0 0 1 0-1.4l4-4a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0zM8.5 20.5a5 5 0 0 1-3.5-8.5l2.1-2.1a1 1 0 1 1 1.4 1.4l-2.1 2.1a3 3 0 0 0 4.2 4.2l2.1-2.1a1 1 0 1 1 1.4 1.4L12 19a5 5 0 0 1-3.5 1.5zm8.4-6a1 1 0 0 1-.7-1.7l2.1-2.1a3 3 0 0 0-4.2-4.2L12 8.6a1 1 0 1 1-1.4-1.4L12.7 5a5 5 0 0 1 7.1 7.1l-2.1 2.1a1 1 0 0 1-.8.3z"
+  };
+  const svg = k => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${I[k] || I.link}"/></svg>`;
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const url = u => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "";
+  let C = {};
+  try { const r = await fetch("config.json", { cache: "no-cache" }); if (r.ok) C = await r.json(); } catch {}
+  const G = C.general || {}, E = C.enlaces || {};
+  const tel = String(G.whatsapp || "").replace(/\D/g, "");
+  const ig = String(G.instagram || "").replace(/^@/, "").trim();
+  const handle = u => (u.match(/@[\w.-]+/) || [""])[0];
+
+  const items = [];
+  if (tel) items.push({ k: "wa", c: "wa", t: E.botonWhatsapp || "Escríbenos por WhatsApp", s: "WhatsApp Business · respuesta rápida",
+    u: `https://wa.me/${tel}?text=${encodeURIComponent(G.mensajeWhatsapp || "Hola PVA SPORT")}` });
+  if (ig) items.push({ k: "ig", c: "ig", t: "Instagram", s: "@" + ig, u: `https://www.instagram.com/${encodeURIComponent(ig)}/` });
+  if (url(G.youtubeCanal)) items.push({ k: "yt", c: "yt", t: "YouTube · Canal principal", s: handle(G.youtubeCanal) || "Transmisiones en vivo", u: url(G.youtubeCanal) });
+  if (url(G.youtubeRespaldo)) items.push({ k: "yt", c: "yt", t: "YouTube · Canal de respaldo", s: handle(G.youtubeRespaldo) || "Partidos anteriores", u: url(G.youtubeRespaldo) });
+  if (url(G.facebook)) items.push({ k: "fb", c: "fb", t: "Facebook", s: "PVA Sport", u: url(G.facebook) });
+  if (url(G.tiktok)) items.push({ k: "tt", c: "tt", t: "TikTok", s: handle(G.tiktok) || "Resúmenes y goles", u: url(G.tiktok) });
+  (E.extra || []).forEach(x => url(x.url) && items.push({ k: "link", c: "web", t: x.texto || x.url, s: x.detalle || "", u: url(x.url) }));
+  items.push({ k: "web", c: "web", t: "Sitio web", s: "Servicios, planes y auspicios", u: "./" });
+
+  document.getElementById("links").innerHTML = items.map(i =>
+    `<a class="l ${i.c}" href="${esc(i.u)}"${i.u === "./" ? "" : ' target="_blank" rel="noopener"'}>${svg(i.k)}<span>${esc(i.t)}${i.s ? `<small>${esc(i.s)}</small>` : ""}</span></a>`).join("");
+
+  // Iconos de redes (fila inferior)
+  document.getElementById("icons").innerHTML = items.filter(i => ["ig","yt","fb","tt"].includes(i.k))
+    .filter((i, n, a) => a.findIndex(j => j.k === i.k) === n)
+    .map(i => `<a href="${esc(i.u)}" target="_blank" rel="noopener" aria-label="${esc(i.t)}">${svg(i.k)}</a>`).join("");
+
+  // Próximo partido
+  if (E.mostrarProximo !== false && C.partidos?.mostrar !== false) {
+    const M = ["ENE","FEB","MAR","ABR","MAY","JUN","JUL","AGO","SEP","OCT","NOV","DIC"];
+    const hoy = new Date(); hoy.setHours(0,0,0,0);
+    const p = (C.partidos?.lista || []).map(x => ({ ...x, d: new Date(x.fecha + "T00:00:00") }))
+      .filter(x => !isNaN(x.d) && (x.d >= hoy || x.estado === "envivo")).sort((a, b) => a.d - b.d)[0];
+    if (p) document.getElementById("next").outerHTML = `<div class="next"><div class="d"><b>${p.d.getDate()}</b><i>${M[p.d.getMonth()]}</i></div>
+      <div><div class="k">${p.estado === "envivo" ? "● EN VIVO AHORA" : "PRÓXIMA TRANSMISIÓN"}</div><div class="t">${esc(p.local)} vs ${esc(p.visita)}</div>
+      <div class="m">${[p.hora && esc(p.hora) + " hrs", esc(p.lugar), esc(p.torneo)].filter(Boolean).join(" · ")}</div></div></div>`;
+  }
+
+  document.getElementById("bio").textContent = E.bio || "Streaming deportivo de fútbol amateur";
+  document.getElementById("city").textContent = G.ciudad || "";
+  document.getElementById("y").textContent = new Date().getFullYear();
+  document.body.classList.add("ready");
+})();
+</script>
+</body>
+</html>

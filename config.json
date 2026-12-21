@@ -3,9 +3,12 @@
     "tituloPagina": "PVA SPORT | Transmisión Deportiva en Vivo",
     "whatsapp": "56938721239",
     "mensajeWhatsapp": "Hola PVA SPORT, quiero cotizar una transmisión",
-    "instagram": "pvasport",
-    "youtubeCanal": "",
-    "ciudad": "Viña del Mar, Chile"
+    "instagram": "pvasport26",
+    "youtubeCanal": "https://youtube.com/@pvasport-principal",
+    "ciudad": "Viña del Mar, Chile",
+    "youtubeRespaldo": "https://youtube.com/@pvasport-respaldo",
+    "facebook": "https://www.facebook.com/share/1EMsq4yYow/",
+    "tiktok": ""
   },
   "portada": {
     "etiqueta": "EN VIVO",
@@ -13,10 +16,22 @@
     "texto": "Streaming de fútbol amateur en HD desde Viña del Mar. Relato, marcador en pantalla, repeticiones y grabación 4K para clubes, ligas y torneos.",
     "boton": "Cotiza por WhatsApp",
     "destacados": [
-      { "valor": "HD", "texto": "Streaming en vivo" },
-      { "valor": "4K", "texto": "Grabación del partido" },
-      { "valor": "REPLAY", "texto": "Repeticiones de jugadas" },
-      { "valor": "YOUTUBE", "texto": "Canal de fútbol amateur" }
+      {
+        "valor": "HD",
+        "texto": "Streaming en vivo"
+      },
+      {
+        "valor": "4K",
+        "texto": "Grabación del partido"
+      },
+      {
+        "valor": "REPLAY",
+        "texto": "Repeticiones de jugadas"
+      },
+      {
+        "valor": "YOUTUBE",
+        "texto": "Canal de fútbol amateur"
+      }
     ]
   },
   "servicios": {
@@ -25,14 +40,46 @@
     "titulo": "Todo lo que necesita tu partido",
     "texto": "Llegamos a la cancha con el equipo completo y nos encargamos de la transmisión de principio a fin.",
     "items": [
-      { "icono": "📡", "titulo": "Streaming HD", "texto": "Transmisión en vivo por YouTube o Facebook para que familia e hinchas lo vean desde cualquier lugar." },
-      { "icono": "🎙️", "titulo": "Relato y comentarios", "texto": "Narración del partido con el ambiente que se vive en la cancha." },
-      { "icono": "🔁", "titulo": "Repeticiones", "texto": "Goles y jugadas clave en replay durante la transmisión." },
-      { "icono": "🎬", "titulo": "Grabación 4K", "texto": "El partido completo grabado en alta calidad, listo para descargar y compartir." },
-      { "icono": "📊", "titulo": "Marcador en pantalla", "texto": "Resultado, tiempo de juego, logos de los equipos y del torneo siempre visibles." },
-      { "icono": "✂️", "titulo": "Resúmenes", "texto": "Clips cortos con lo mejor del partido para redes sociales." },
-      { "icono": "🏆", "titulo": "Torneos y finales", "texto": "Cobertura de fechas completas, finales y eventos especiales." },
-      { "icono": "📣", "titulo": "Publicidad", "texto": "Espacio para mostrar las marcas que auspician tu club o tu torneo." }
+      {
+        "icono": "📡",
+        "titulo": "Streaming HD",
+        "texto": "Transmisión en vivo por YouTube o Facebook para que familia e hinchas lo vean desde cualquier lugar."
+      },
+      {
+        "icono": "🎙️",
+        "titulo": "Relato y comentarios",
+        "texto": "Narración del partido con el ambiente que se vive en la cancha."
+      },
+      {
+        "icono": "🔁",
+        "titulo": "Repeticiones",
+        "texto": "Goles y jugadas clave en replay durante la transmisión."
+      },
+      {
+        "icono": "🎬",
+        "titulo": "Grabación 4K",
+        "texto": "El partido completo grabado en alta calidad, listo para descargar y compartir."
+      },
+      {
+        "icono": "📊",
+        "titulo": "Marcador en pantalla",
+        "texto": "Resultado, tiempo de juego, logos de los equipos y del torneo siempre visibles."
+      },
+      {
+        "icono": "✂️",
+        "titulo": "Resúmenes",
+        "texto": "Clips cortos con lo mejor del partido para redes sociales."
+      },
+      {
+        "icono": "🏆",
+        "titulo": "Torneos y finales",
+        "texto": "Cobertura de fechas completas, finales y eventos especiales."
+      },
+      {
+        "icono": "📣",
+        "titulo": "Publicidad",
+        "texto": "Espacio para mostrar las marcas que auspician tu club o tu torneo."
+      }
     ]
   },
   "planes": {
@@ -42,9 +89,46 @@
     "texto": "Cada partido es distinto: cuéntanos la cancha, la fecha y lo que necesitas y te enviamos la cotización.",
     "nota": "Precios a convenir según cancha, horario y servicios. Respuesta rápida por WhatsApp.",
     "items": [
-      { "nombre": "Básico", "bajada": "Para partidos de liga y amistosos", "precio": "", "destacado": false, "cinta": "", "incluye": ["Streaming en vivo HD", "Marcador en pantalla", "Una cámara", "Link para compartir"] },
-      { "nombre": "Pro", "bajada": "La transmisión completa", "precio": "", "destacado": true, "cinta": "Más pedido", "incluye": ["Todo lo del plan Básico", "Relato y comentarios", "Repeticiones de jugadas", "Grabación 4K del partido", "Logos de equipos y torneo"] },
-      { "nombre": "Torneo", "bajada": "Para ligas, finales y campeonatos", "precio": "", "destacado": false, "cinta": "", "incluye": ["Todo lo del plan Pro", "Varias fechas o partidos", "Resúmenes para redes", "Espacios para auspiciadores"] }
+      {
+        "nombre": "Básico",
+        "bajada": "Para partidos de liga y amistosos",
+        "precio": "",
+        "destacado": false,
+        "cinta": "",
+        "incluye": [
+          "Streaming en vivo HD",
+          "Marcador en pantalla",
+          "Una cámara",
+          "Link para compartir"
+        ]
+      },
+      {
+        "nombre": "Pro",
+        "bajada": "La transmisión completa",
+        "precio": "",
+        "destacado": true,
+        "cinta": "Más pedido",
+        "incluye": [
+          "Todo lo del plan Básico",
+          "Relato y comentarios",
+          "Repeticiones de jugadas",
+          "Grabación 4K del partido",
+          "Logos de equipos y torneo"
+        ]
+      },
+      {
+        "nombre": "Torneo",
+        "bajada": "Para ligas, finales y campeonatos",
+        "precio": "",
+        "destacado": false,
+        "cinta": "",
+        "incluye": [
+          "Todo lo del plan Pro",
+          "Varias fechas o partidos",
+          "Resúmenes para redes",
+          "Espacios para auspiciadores"
+        ]
+      }
     ]
   },
   "partidos": {
@@ -61,10 +145,22 @@
     "titulo": "Tu marca en la cancha y en la pantalla",
     "texto": "Cada transmisión llega a jugadores, familias e hinchas del fútbol amateur de la región. Muestra tu negocio donde está tu comunidad.",
     "beneficios": [
-      { "titulo": "Logo en el marcador", "texto": "Tu marca visible durante todo el partido." },
-      { "titulo": "Cortinas publicitarias", "texto": "Tu aviso en el entretiempo y en las repeticiones." },
-      { "titulo": "Menciones en el relato", "texto": "Te nombramos en vivo durante la transmisión." },
-      { "titulo": "Publicaciones en redes", "texto": "Presencia en Instagram y en los resúmenes del partido." }
+      {
+        "titulo": "Logo en el marcador",
+        "texto": "Tu marca visible durante todo el partido."
+      },
+      {
+        "titulo": "Cortinas publicitarias",
+        "texto": "Tu aviso en el entretiempo y en las repeticiones."
+      },
+      {
+        "titulo": "Menciones en el relato",
+        "texto": "Te nombramos en vivo durante la transmisión."
+      },
+      {
+        "titulo": "Publicaciones en redes",
+        "texto": "Presencia en Instagram y en los resúmenes del partido."
+      }
     ],
     "ctaTitulo": "Únete como auspiciador",
     "ctaTexto": "Armamos un paquete a la medida de tu negocio: un partido, una fecha completa o un torneo entero.",
@@ -77,5 +173,11 @@
     "titulo": "Pongamos tu partido en vivo",
     "texto": "Escríbenos la fecha, la cancha y el tipo de cobertura que buscas.",
     "boton": "Escribir por WhatsApp"
+  },
+  "enlaces": {
+    "bio": "Streaming de fútbol amateur en HD · Replays · Grabación 4K",
+    "botonWhatsapp": "Cotiza tu transmisión",
+    "mostrarProximo": true,
+    "extra": []
   }
 }

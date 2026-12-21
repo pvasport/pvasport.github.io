@@ -113,7 +113,8 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 120px}
     <div class="top">
       <img src="img/logo-blanco.png" alt="PVA Sport">
       <span class="who" id="who"></span>
-      <a class="btn" href="./" target="_blank" rel="noopener">Ver sitio</a>
+      <a class="btn" href="./" target="_blank" rel="noopener">Sitio</a>
+      <a class="btn" href="links.html" target="_blank" rel="noopener">Enlaces</a>
       <button class="btn" id="logout">Salir</button>
     </div>
     <nav class="tabs" id="tabs"></nav>
@@ -141,13 +142,23 @@ const CABECERA = [
   { k: "texto", l: "Texto de introducción", t: "area" },
 ];
 const SCHEMA = [
-  { id: "general", n: "General", d: "Datos de contacto y redes que se usan en todo el sitio.", c: [
+  { id: "general", n: "General", d: "Datos de contacto y redes que se usan en el sitio y en la página de enlaces.", c: [
     { k: "tituloPagina", l: "Título en la pestaña del navegador" },
     { k: "whatsapp", l: "Número de WhatsApp", t: "tel", h: "Solo números, con código de país. Ej: 56938721239" },
     { k: "mensajeWhatsapp", l: "Mensaje que se escribe solo al abrir WhatsApp", t: "area" },
     { k: "instagram", l: "Usuario de Instagram", h: "Sin @. Déjalo vacío para ocultar los botones de Instagram." },
-    { k: "youtubeCanal", l: "Link del canal de YouTube", t: "url", h: "Ej: https://www.youtube.com/@pvasport. Vacío = se oculta el botón." },
+    { k: "youtubeCanal", l: "YouTube: canal principal", t: "url", h: "Ej: https://youtube.com/@pvasport-principal. Vacío = se oculta." },
+    { k: "youtubeRespaldo", l: "YouTube: canal de respaldo", t: "url", h: "Vacío = se oculta." },
+    { k: "facebook", l: "Link de Facebook", t: "url", h: "Vacío = se oculta." },
+    { k: "tiktok", l: "Link de TikTok", t: "url", h: "Ej: https://www.tiktok.com/@pvasport. Vacío = se oculta." },
     { k: "ciudad", l: "Ciudad (pie de página)" },
+  ]},
+  { id: "enlaces", n: "Enlaces", d: "Página de enlaces para la bio de Instagram (/links.html). Los botones de redes salen de la pestaña General.", c: [
+    { k: "bio", l: "Frase bajo el logo", t: "area" },
+    { k: "botonWhatsapp", l: "Texto del botón de WhatsApp" },
+    { k: "mostrarProximo", l: "Mostrar el próximo partido", t: "toggle" },
+    { k: "extra", l: "Botones extra (opcional)", t: "list", sum: i => i.texto, nuevo: { texto: "", detalle: "", url: "" }, c: [
+      { k: "texto", l: "Texto del botón" }, { k: "detalle", l: "Texto pequeño (opcional)" }, { k: "url", l: "Link", t: "url" } ] },
   ]},
   { id: "portada", n: "Portada", d: "Lo primero que ve la gente al entrar.", c: [
     { k: "etiqueta", l: "Etiqueta roja", h: "Ej: EN VIVO" },

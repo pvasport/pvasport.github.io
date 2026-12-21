@@ -5,6 +5,7 @@ Sitio estático de PVA SPORT (streaming deportivo de fútbol amateur, Viña del 
 ## Estructura
 - `index.html`: diseño del sitio. Lee su contenido desde `config.json`.
 - `config.json`: todos los textos, planes, partidos, auspiciadores y datos de contacto.
+- `links.html`: página de enlaces para la bio de Instagram (WhatsApp Business, redes y sitio).
 - `admin.html`: panel de control privado para editar `config.json` desde el navegador.
 - `img/`: logos y favicon. Los logos de auspiciadores subidos desde el panel quedan en `img/auspiciadores/`.
 
