@@ -92,12 +92,13 @@
       {
         "nombre": "Básico",
         "bajada": "Para partidos de liga y amistosos",
-        "precio": "",
+        "precio": "Desde $30.000",
         "destacado": false,
         "cinta": "",
         "incluye": [
           "Streaming en vivo HD",
           "Marcador en pantalla",
+          "Repeticiones",
           "Una cámara",
           "Link para compartir"
         ]
@@ -105,28 +106,28 @@
       {
         "nombre": "Pro",
         "bajada": "La transmisión completa",
-        "precio": "",
+        "precio": "Desde $60.000.-",
         "destacado": true,
         "cinta": "Más pedido",
         "incluye": [
-          "Todo lo del plan Básico",
-          "Relato y comentarios",
-          "Repeticiones de jugadas",
-          "Grabación 4K del partido",
-          "Logos de equipos y torneo"
+          "Todo el Plan Básico",
+          "Adiciona a un relato y comentarista dedicado.",
+          "Grabación 4K - Sólo audio ambiente."
         ]
       },
       {
-        "nombre": "Torneo",
-        "bajada": "Para ligas, finales y campeonatos",
-        "precio": "",
+        "nombre": "Premium",
+        "bajada": "Para los más exigentes!",
+        "precio": "Desde $80.000.-",
         "destacado": false,
-        "cinta": "",
+        "cinta": "El más completo!",
         "incluye": [
-          "Todo lo del plan Pro",
-          "Varias fechas o partidos",
-          "Resúmenes para redes",
-          "Espacios para auspiciadores"
+          "Todo el Plan Pro",
+          "Hasta 4 cámaras en Vivo.",
+          "Replay multi-cámara para ver todos los ángulos.",
+          "Grabación independiente por cada cámara.",
+          "Adiciona cámara de dron en vivo y grabación de contenido.",
+          "Entrevistas Pre y Post partido."
         ]
       }
     ]
