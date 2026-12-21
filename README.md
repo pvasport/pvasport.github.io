@@ -11,7 +11,7 @@ Sitio estático de PVA SPORT (streaming deportivo de fútbol amateur, Viña del 
 
 ## Panel de control
 Entra a `/admin.html` con una llave de GitHub (fine-grained token) creada por el dueño del repositorio,
-con acceso solo a `pvasport-web` y permiso **Contents: Read and write**. El panel verifica que la llave
+con acceso solo a `pvasport.github.io` y permiso **Contents: Read and write**. El panel verifica que la llave
 pertenezca a la cuenta dueña del sitio. Cada guardado queda como un commit, así que cualquier cambio se
 puede revertir desde el historial de GitHub.
 

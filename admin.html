@@ -99,7 +99,7 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 120px}
       <ol>
         <li>En GitHub, abre <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens</b> y toca <b>Generate new token</b>.</li>
         <li>Nombre: <i>Panel PVA SPORT</i>. Vencimiento: el que prefieras.</li>
-        <li>En <b>Repository access</b> elige <b>Only select repositories</b> → <b>pvasport-web</b>.</li>
+        <li>En <b>Repository access</b> elige <b>Only select repositories</b> → <b>pvasport.github.io</b>.</li>
         <li>En <b>Permissions → Repository permissions</b>, pon <b>Contents</b> en <b>Read and write</b>.</li>
         <li>Genera la llave, cópiala y pégala aquí. Guárdala en un lugar seguro: GitHub la muestra una sola vez.</li>
       </ol>
@@ -130,7 +130,7 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 120px}
 
 <script>
 "use strict";
-const OWNER = "q86zmchhxw-droid", REPO = "pvasport-web", BRANCH = "main", FILE = "config.json";
+const OWNER = "pvasport", REPO = "pvasport.github.io", BRANCH = "main", FILE = "config.json";
 const API = `https://api.github.com/repos/${OWNER}/${REPO}`;
 const KEY = "pva_admin_token";
 
@@ -393,7 +393,7 @@ $("#login-form").onsubmit = async e => {
   try { await login(t, $("#remember").checked); }
   catch (err) {
     token = "";
-    $("#login-err").textContent = err.status === 401 ? "Llave inválida o vencida." : err.status === 404 ? "La llave no tiene acceso al repositorio pvasport-web." : err.message;
+    $("#login-err").textContent = err.status === 401 ? "Llave inválida o vencida." : err.status === 404 ? "La llave no tiene acceso al repositorio pvasport.github.io." : err.message;
   }
   $("#login-btn").disabled = false;
 };
