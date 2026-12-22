@@ -93,6 +93,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 .sheet .field{margin-bottom:12px}
 .sheet .acts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .sheet .err{color:#ff7b7b;font-size:.85rem;min-height:1.1em}
+.ts{margin:6px 0 4px;min-height:65px}
 .ok-msg{background:rgba(47,181,101,.12);border:1px solid rgba(47,181,101,.45);border-radius:10px;padding:14px;line-height:1.45}
 .closed{text-align:center;padding:60px 0}
 .closed p{color:var(--muted);margin:12px 0 22px}
@@ -146,6 +147,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
       <div class="field" id="f-tel"><label for="tel">Tu WhatsApp</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678"></div>
       <div class="field" id="f-email"><label for="email">Correo (para la confirmación)</label><input id="email" type="email" autocomplete="email"></div>
       <input id="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      <div id="ts" class="ts hidden"></div>
       <div class="err" id="err"></div>
       <div class="acts">
         <button class="btn" type="submit" id="go">Elegir fecha y hora</button>
@@ -266,6 +268,25 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   if (!calLink) { $("#f-email").classList.add("hidden"); $("#go").textContent = aviso ? "Enviar y agendar" : "Agendar por WhatsApp"; if (!aviso) $("#go").classList.add("wa"); }
   if (!aviso) $("#f-tel").classList.add("hidden");
   $("#tel").previousElementSibling.textContent = calLink ? "Tu WhatsApp (opcional)" : "Tu WhatsApp";
+  // Verificación anti-robots (Cloudflare Turnstile): solo si hay clave pública configurada
+  const tsKey = aviso && /^[\w-]{10,}$/.test(String(Q.turnstile || "").trim()) ? String(Q.turnstile).trim() : "";
+  let tsToken = "", tsId = null, abierto = 0;
+  const tsListo = new Promise(ok => {
+    if (!tsKey) return ok(false);
+    window.onTsLoad = () => ok(true);
+    const s = document.createElement("script");
+    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTsLoad";
+    s.async = true; s.onerror = () => ok(false); document.head.append(s);
+  });
+  async function verificacion() {
+    if (!tsKey) return;
+    $("#ts").classList.remove("hidden");
+    tsToken = "";
+    if (!(await tsListo) || !window.turnstile) return;
+    if (tsId === null) tsId = turnstile.render("#ts", { sitekey: tsKey, theme: "dark", language: "es",
+      callback: t => { tsToken = t; if (/verificación «no soy un robot»/.test($("#err").textContent)) $("#err").textContent = ""; }, "expired-callback": () => { tsToken = ""; }, "error-callback": () => { tsToken = ""; } });
+    else turnstile.reset(tsId);
+  }
   const telCl = v => { let d = String(v).replace(/\D/g, ""); if (d.length === 9 && d[0] === "9") d = "56" + d; return d; };
   const listo = (msg, link, texto) => {
     $("#form").classList.add("hidden"); $("#done").classList.remove("hidden");
@@ -289,6 +310,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     $("#sum").textContent = resumen;
     $("#err").textContent = "";
     $("#form").classList.remove("hidden"); $("#done").classList.add("hidden"); $("#sh-t").textContent = "Agenda tu partido"; $("#go").disabled = false;
+    abierto = Date.now(); verificacion();
     $("#sheet").classList.remove("hidden");
     setTimeout(() => $("#nombre").focus(), 50);
   };
@@ -304,12 +326,13 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     if (aviso && !calLink && tel.length < 9) { $("#err").textContent = "Escribe tu WhatsApp para coordinar la fecha."; return $("#tel").focus(); }
     if (aviso && $("#tel").value.trim() && tel.length < 9) { $("#err").textContent = "Revisa el número de WhatsApp."; return $("#tel").focus(); }
     if (calLink && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("#err").textContent = "Revisa el correo."; return $("#email").focus(); }
+    if (tsKey && !tsToken) { $("#err").textContent = "Espera a que termine la verificación «no soy un robot»."; return; }
     $("#err").textContent = "";
     const notas = `Cotización ${codigo}\n${equipo ? "Equipo: " + equipo + "\n" : ""}${resumen}`;
     const waLink = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
     // Aviso automático por WhatsApp al dueño (vía Cloudflare Worker)
     const enviar = () => fetch(aviso, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ codigo, nombre, equipo, email, tel, resumen, web: $("#web").value, agenda: calLink ? "El cliente está eligiendo fecha en Cal.com" : "Contactar al cliente para agendar" }) });
+      body: JSON.stringify({ codigo, nombre, equipo, email, tel, resumen, web: $("#web").value, t: Date.now() - abierto, turnstile: tsToken, agenda: calLink ? "El cliente está eligiendo fecha en Cal.com" : "Contactar al cliente para agendar" }) });
     if (calLink) {
       const u = new URL(calLink);
       u.searchParams.set("name", nombre);
@@ -322,7 +345,15 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     if (aviso) {
       $("#go").disabled = true; $("#go").textContent = "Enviando…";
       try {
-        const r = await enviar(); if (!r.ok) throw 0;
+        const r = await enviar();
+        if (r.status === 403 || r.status === 429) {
+          const j = await r.json().catch(() => ({}));
+          $("#go").disabled = false; $("#go").textContent = "Enviar y agendar";
+          $("#err").textContent = r.status === 403 ? "No pudimos verificar que eres una persona. Inténtalo de nuevo." : (j.error || "Espera un momento antes de volver a enviar.");
+          if (tsId !== null) { tsToken = ""; turnstile.reset(tsId); }
+          return;
+        }
+        if (!r.ok) throw 0;
         return listo(`Recibimos tu cotización ${codigo}. Te escribiremos al +${tel} para confirmar la fecha y hora de tu partido.`);
       } catch {
         $("#go").disabled = false; $("#go").textContent = "Enviar y agendar";

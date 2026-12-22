@@ -37,3 +37,11 @@ Cuando un cliente acepta una cotización, `cotizar.html` envía los datos a un C
    `TELEFONO` (ej. +56938721239) y `APIKEY` (la clave de CallMeBot).
 4. Copia la dirección del Worker (…workers.dev) y pégala en el panel → Cotizador →
    "Link del aviso por WhatsApp". Al abrirla en el navegador debe decir `"configurado": true`.
+
+### Protección anti-robots
+- `cotizar.html` envía el tiempo que tardó el cliente y un campo trampa; el Worker ignora envíos de menos de 2,5 s.
+- Límites del Worker: 1 aviso por minuto y 5 por hora por conexión, 30 por hora en total, y cada cotización una sola vez.
+- `/prueba` admite 5 intentos por hora por conexión y se bloquea por una hora tras 20 claves incorrectas.
+- Cloudflare Turnstile (opcional, recomendado): crea un widget para `pvasport.github.io`, pon la *Site Key* en el panel
+  (Cotizador → Clave pública anti-robots) y la *Secret Key* en el Worker como secreto `TURNSTILE_SECRET`.
+  Primero la Site Key en el panel y después el secreto en el Worker.

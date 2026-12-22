@@ -187,6 +187,7 @@
     "texto": "Elige la duración del partido, el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
     "calcom": "",
     "avisos": "https://pva-avisos.q86zmchhxw.workers.dev",
+    "turnstile": "",
     "validezDias": 7,
     "nota": "Valores por partido según minutos por lado. El traslado fuera de las zonas indicadas se cotiza aparte.",
     "duraciones": [

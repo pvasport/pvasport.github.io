@@ -1,11 +1,41 @@
 // PVA SPORT · Aviso por WhatsApp cuando un cliente acepta una cotización.
-// Se pega en un Cloudflare Worker. Necesita dos variables secretas en el Worker:
-//   TELEFONO : tu número con código de país, ej. +56938721239
-//   APIKEY   : la clave que te envía CallMeBot
+// Se pega en un Cloudflare Worker. Variables secretas del Worker:
+//   TELEFONO         : tu número con código de país, ej. +56938721239
+//   APIKEY           : la clave que te envía CallMeBot
+//   TURNSTILE_SECRET : (recomendado) clave secreta de Cloudflare Turnstile, para bloquear robots
 // Este archivo no contiene ninguna clave: puede estar público sin riesgo.
 
 const ORIGENES = ["https://pvasport.github.io"]; // sitios autorizados a enviar avisos
 const MAX = { nombre: 80, equipo: 80, email: 120, tel: 15, resumen: 900, agenda: 120 };
+const LIMITES = {
+  ipMinuto: 1,      // avisos por minuto desde una misma conexión
+  ipHora: 5,        // avisos por hora desde una misma conexión
+  totalHora: 30,    // avisos por hora en total (protege tu WhatsApp de una avalancha)
+  pruebaIpHora: 5,  // intentos de /prueba por hora desde una misma conexión
+  pruebaTotalHora: 20, // intentos fallidos de /prueba por hora en total
+};
+const TIEMPO_MINIMO = 2500; // ms: un humano tarda más que esto en llenar el formulario
+
+// Contador en la caché del Worker: devuelve false si ya se alcanzó el límite
+async function contar(clave, limite, segundos) {
+  const cache = caches.default, req = new Request("https://limite.pva/" + clave);
+  const previo = await cache.match(req);
+  const ahora = Date.now();
+  let n = 0, vence = ahora + segundos * 1000;
+  if (previo) { try { ({ n, vence } = await previo.json()); } catch {} }
+  if (vence <= ahora) { n = 0; vence = ahora + segundos * 1000; }
+  if (n >= limite) return false;
+  const resto = Math.max(1, Math.ceil((vence - ahora) / 1000));
+  await cache.put(req, new Response(JSON.stringify({ n: n + 1, vence }), { headers: { "Cache-Control": `max-age=${resto}` } }));
+  return true;
+}
+// Lee un contador sin sumar: true si ya alcanzó el límite
+async function lleno(clave, limite) {
+  const r = await caches.default.match(new Request("https://limite.pva/" + clave));
+  if (!r) return false;
+  try { const { n, vence } = await r.json(); return vence > Date.now() && n >= limite; } catch { return false; }
+}
+const iguales = (a, b) => { a = String(a); b = String(b); let x = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) x |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return x === 0; };
 
 export default {
   async fetch(req, env, ctx) {
@@ -35,11 +65,17 @@ export default {
       const u = new URL(req.url);
       // Prueba manual: abre .../prueba?clave=TU_APIKEY en el navegador para enviarte un mensaje de prueba
       if (u.pathname === "/prueba") {
-        if (!env.APIKEY || u.searchParams.get("clave") !== env.APIKEY) return resp(403, { error: "Clave incorrecta" });
+        const ipP = req.headers.get("CF-Connecting-IP") || "x";
+        if (await lleno("prueba-fallos", LIMITES.pruebaTotalHora)) return resp(429, { error: "Prueba bloqueada por intentos fallidos. Espera una hora." });
+        if (!(await contar("prueba-ip/" + ipP, LIMITES.pruebaIpHora, 3600))) return resp(429, { error: "Demasiados intentos. Espera una hora." });
+        if (!env.APIKEY || !iguales(u.searchParams.get("clave") || "", env.APIKEY)) {
+          if (!(await contar("prueba-fallos", LIMITES.pruebaTotalHora, 3600))) return resp(429, { error: "Prueba bloqueada por intentos fallidos. Espera una hora." });
+          return resp(403, { error: "Clave incorrecta" });
+        }
         try { return resp(200, { telefono: env.TELEFONO, ...(await callmebot("✅ Prueba de avisos PVA SPORT")) }); }
         catch { return resp(502, { error: "No se pudo contactar a CallMeBot" }); }
       }
-      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY) });
+      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY), antirobots: !!env.TURNSTILE_SECRET });
     }
     if (req.method !== "POST") return resp(405, { error: "Método no permitido" });
     if (!permitido) return resp(403, { error: "Origen no permitido" });
@@ -54,15 +90,28 @@ export default {
     const email = t(d.email, MAX.email), tel = t(d.tel, MAX.tel).replace(/\D/g, "");
     const resumen = t(d.resumen, MAX.resumen), agenda = t(d.agenda, MAX.agenda);
 
-    if (t(d.web, 50)) return resp(200, { ok: true });                    // trampa para robots: se ignora en silencio
+    // Trampas para robots: campo oculto lleno o formulario enviado demasiado rápido → se ignora en silencio
+    if (t(d.web, 50) || !(Number(d.t) >= TIEMPO_MINIMO)) return resp(200, { ok: true });
     if (!/^PVA-\d{6}-[A-Z0-9]{4}$/.test(codigo) || !nombre || !resumen) return resp(400, { error: "Faltan datos" });
 
-    // Límite simple: 1 aviso por minuto por conexión y por código
-    const cache = caches.default;
     const ip = req.headers.get("CF-Connecting-IP") || "x";
-    const claves = [`https://limite.pva/ip/${ip}`, `https://limite.pva/codigo/${codigo}`].map(u => new Request(u));
-    for (const k of claves) if (await cache.match(k)) return resp(429, { error: "Espera un momento antes de volver a enviar" });
-    ctx.waitUntil(Promise.all(claves.map(k => cache.put(k, new Response("1", { headers: { "Cache-Control": "max-age=60" } })))));
+
+    // Verificación "no soy un robot" (Cloudflare Turnstile), si está configurada
+    if (env.TURNSTILE_SECRET) {
+      const token = t(d.turnstile, 2048);
+      if (!token) return resp(403, { error: "verificacion", detalle: "Falta la verificación anti-robots" });
+      const f = new FormData();
+      f.append("secret", env.TURNSTILE_SECRET); f.append("response", token); f.append("remoteip", ip);
+      let v = {};
+      try { v = await (await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: f })).json(); } catch {}
+      if (!v.success) return resp(403, { error: "verificacion", detalle: "No se pudo verificar que eres una persona" });
+    }
+
+    // Límites de envío por conexión, por código y en total
+    if (!(await contar("codigo/" + codigo, 1, 600))) return resp(429, { error: "Esta cotización ya fue enviada" });
+    if (!(await contar("ip-min/" + ip, LIMITES.ipMinuto, 60)) || !(await contar("ip-hora/" + ip, LIMITES.ipHora, 3600)))
+      return resp(429, { error: "Espera un momento antes de volver a enviar" });
+    if (!(await contar("total-hora", LIMITES.totalHora, 3600))) return resp(429, { error: "Demasiadas solicitudes, intenta más tarde" });
 
     const msg = [
       "🎥 *Nueva cotización aceptada*",

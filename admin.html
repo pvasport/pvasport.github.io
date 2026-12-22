@@ -189,6 +189,7 @@ const SCHEMA = [
     { k: "titulo", l: "Título" }, { k: "texto", l: "Texto de introducción", t: "area" },
     { k: "calcom", l: "Link de agendamiento de Cal.com", t: "url", h: "Ej: https://cal.com/pvasport/transmision. Vacío = al aceptar, el cliente agenda por WhatsApp con la cotización escrita." },
     { k: "avisos", l: "Link del aviso por WhatsApp (Cloudflare Worker)", t: "url", h: "Ej: https://pva-avisos.tu-cuenta.workers.dev. Te llega un WhatsApp cada vez que un cliente acepta una cotización. Vacío = sin aviso automático." },
+    { k: "turnstile", l: "Clave pública anti-robots (Cloudflare Turnstile · Site Key)", h: "Opcional pero recomendado. Debe ir junto con TURNSTILE_SECRET en el Worker. Vacío = sin verificación «no soy un robot»." },
     { k: "validezDias", l: "Días de validez de la cotización", t: "number", step: "1" },
     { k: "nota", l: "Nota bajo las opciones", t: "area" },
     { g: "Precios" },
