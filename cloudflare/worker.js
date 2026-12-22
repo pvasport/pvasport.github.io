@@ -21,7 +21,26 @@ export default {
     const resp = (status, body) => new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
-    if (req.method === "GET") return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY) });
+    const callmebot = async msg => {
+      const url = "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(env.TELEFONO)
+        + "&text=" + encodeURIComponent(msg) + "&apikey=" + encodeURIComponent(env.APIKEY);
+      const r = await fetch(url);
+      // CallMeBot puede responder 200 aunque haya un error: se revisa el texto de la respuesta
+      const texto = (await r.text()).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+      const error = !r.ok || /invalid|error|not (yet )?activ|wrong|denied|blocked|limit/i.test(texto);
+      return { ok: !error, estado: r.status, respuesta: texto };
+    };
+
+    if (req.method === "GET") {
+      const u = new URL(req.url);
+      // Prueba manual: abre .../prueba?clave=TU_APIKEY en el navegador para enviarte un mensaje de prueba
+      if (u.pathname === "/prueba") {
+        if (!env.APIKEY || u.searchParams.get("clave") !== env.APIKEY) return resp(403, { error: "Clave incorrecta" });
+        try { return resp(200, { telefono: env.TELEFONO, ...(await callmebot("✅ Prueba de avisos PVA SPORT")) }); }
+        catch { return resp(502, { error: "No se pudo contactar a CallMeBot" }); }
+      }
+      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY) });
+    }
     if (req.method !== "POST") return resp(405, { error: "Método no permitido" });
     if (!permitido) return resp(403, { error: "Origen no permitido" });
     if (!env.TELEFONO || !env.APIKEY) return resp(500, { error: "Faltan TELEFONO o APIKEY en el Worker" });
@@ -58,11 +77,9 @@ export default {
       agenda ? `📅 ${agenda}` : "",
     ].filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i < a.length - 1)).join("\n");
 
-    const url = "https://api.callmebot.com/whatsapp.php?phone=" + encodeURIComponent(env.TELEFONO)
-      + "&text=" + encodeURIComponent(msg) + "&apikey=" + encodeURIComponent(env.APIKEY);
     try {
-      const r = await fetch(url);
-      if (!r.ok) return resp(502, { error: "CallMeBot respondió " + r.status });
+      const r = await callmebot(msg);
+      if (!r.ok) return resp(502, { error: "CallMeBot no envió el mensaje", detalle: r.respuesta });
       return resp(200, { ok: true });
     } catch {
       return resp(502, { error: "No se pudo contactar a CallMeBot" });
