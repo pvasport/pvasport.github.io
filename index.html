@@ -360,7 +360,7 @@ footer img{height:38px;width:auto}
 (async () => {
   let C;
   try {
-    const r = await fetch("config.json", { cache: "no-cache" });
+    const r = await fetch("config.json?v=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw 0;
     C = await r.json();
   } catch { document.body.classList.add("ready"); return; }

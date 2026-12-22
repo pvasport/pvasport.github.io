@@ -168,7 +168,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
   const $$ = n => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
   let C = {};
-  try { const r = await fetch("config.json", { cache: "no-cache" }); if (r.ok) C = await r.json(); } catch {}
+  try { const r = await fetch("config.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) C = await r.json(); } catch {}
   const G = C.general || {}, Q = C.cotizador || {};
   const tel = String(G.whatsapp || "").replace(/\D/g, "");
   const wa = t => `https://wa.me/${tel}?text=${encodeURIComponent(t)}`;

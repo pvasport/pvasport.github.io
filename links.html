@@ -76,7 +76,7 @@ footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center}
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const url = u => /^https?:\/\//i.test(String(u || "").trim()) ? String(u).trim() : "";
   let C = {};
-  try { const r = await fetch("config.json", { cache: "no-cache" }); if (r.ok) C = await r.json(); } catch {}
+  try { const r = await fetch("config.json?v=" + Date.now(), { cache: "no-store" }); if (r.ok) C = await r.json(); } catch {}
   const G = C.general || {}, E = C.enlaces || {};
   const tel = String(G.whatsapp || "").replace(/\D/g, "");
   const ig = String(G.instagram || "").replace(/^@/, "").trim();
