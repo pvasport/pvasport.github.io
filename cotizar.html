@@ -93,6 +93,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 .sheet .field{margin-bottom:12px}
 .sheet .acts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .sheet .err{color:#ff7b7b;font-size:.85rem;min-height:1.1em}
+.ok-msg{background:rgba(47,181,101,.12);border:1px solid rgba(47,181,101,.45);border-radius:10px;padding:14px;line-height:1.45}
 .closed{text-align:center;padding:60px 0}
 .closed p{color:var(--muted);margin:12px 0 22px}
 </style>
@@ -142,13 +143,19 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     <form id="form" novalidate>
       <div class="field"><label for="nombre">Tu nombre</label><input id="nombre" autocomplete="name" required></div>
       <div class="field"><label for="equipo">Club o equipo</label><input id="equipo" autocomplete="organization"></div>
+      <div class="field" id="f-tel"><label for="tel">Tu WhatsApp</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678"></div>
       <div class="field" id="f-email"><label for="email">Correo (para la confirmación)</label><input id="email" type="email" autocomplete="email"></div>
+      <input id="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
       <div class="err" id="err"></div>
       <div class="acts">
         <button class="btn" type="submit" id="go">Elegir fecha y hora</button>
         <button class="btn ghost" type="button" id="cerrar">Volver a la cotización</button>
       </div>
     </form>
+    <div id="done" class="hidden">
+      <p class="ok-msg" id="done-msg"></p>
+      <div class="acts"><a class="btn hidden" id="done-link" target="_blank" rel="noopener"></a><a class="btn ghost" href="./">Volver al sitio</a></div>
+    </div>
   </div>
 </div>
 
@@ -253,9 +260,18 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   $("#total").classList.remove("hidden");
 
   // ---- Aceptar y agendar ----
-  const calLink = /^https:\/\//i.test(String(Q.calcom || "").trim()) ? String(Q.calcom).trim() : "";
+  const https = v => /^https:\/\//i.test(String(v || "").trim()) ? String(v).trim() : "";
+  const calLink = https(Q.calcom), aviso = https(Q.avisos);
   let codigo = "", resumen = "";
-  if (!calLink) { $("#f-email").classList.add("hidden"); $("#go").textContent = "Agendar por WhatsApp"; $("#go").classList.add("wa"); }
+  if (!calLink) { $("#f-email").classList.add("hidden"); $("#go").textContent = aviso ? "Enviar y agendar" : "Agendar por WhatsApp"; if (!aviso) $("#go").classList.add("wa"); }
+  if (!aviso) $("#f-tel").classList.add("hidden");
+  $("#tel").previousElementSibling.textContent = calLink ? "Tu WhatsApp (opcional)" : "Tu WhatsApp";
+  const telCl = v => { let d = String(v).replace(/\D/g, ""); if (d.length === 9 && d[0] === "9") d = "56" + d; return d; };
+  const listo = (msg, link, texto) => {
+    $("#form").classList.add("hidden"); $("#done").classList.remove("hidden");
+    $("#done-msg").textContent = msg; $("#sh-t").textContent = "¡Listo!";
+    const a = $("#done-link"); if (link) { a.href = link; a.textContent = texto; a.classList.remove("hidden"); } else a.classList.add("hidden");
+  };
 
   $("#aceptar").onclick = () => {
     const r = calc(), f = new Date();
@@ -272,6 +288,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     $("#code").textContent = "Cotización " + codigo;
     $("#sum").textContent = resumen;
     $("#err").textContent = "";
+    $("#form").classList.remove("hidden"); $("#done").classList.add("hidden"); $("#sh-t").textContent = "Agenda tu partido"; $("#go").disabled = false;
     $("#sheet").classList.remove("hidden");
     setTimeout(() => $("#nombre").focus(), 50);
   };
@@ -280,23 +297,40 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   $("#sheet").onclick = e => { if (e.target.id === "sheet") cerrar(); };
   document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
 
-  $("#form").onsubmit = e => {
+  $("#form").onsubmit = async e => {
     e.preventDefault();
-    const nombre = $("#nombre").value.trim(), equipo = $("#equipo").value.trim(), email = $("#email").value.trim();
+    const nombre = $("#nombre").value.trim(), equipo = $("#equipo").value.trim(), email = $("#email").value.trim(), tel = telCl($("#tel").value);
     if (!nombre) { $("#err").textContent = "Escribe tu nombre."; return $("#nombre").focus(); }
+    if (aviso && !calLink && tel.length < 9) { $("#err").textContent = "Escribe tu WhatsApp para coordinar la fecha."; return $("#tel").focus(); }
+    if (aviso && $("#tel").value.trim() && tel.length < 9) { $("#err").textContent = "Revisa el número de WhatsApp."; return $("#tel").focus(); }
     if (calLink && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("#err").textContent = "Revisa el correo."; return $("#email").focus(); }
+    $("#err").textContent = "";
     const notas = `Cotización ${codigo}\n${equipo ? "Equipo: " + equipo + "\n" : ""}${resumen}`;
-    let url;
+    const waLink = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
+    // Aviso automático por WhatsApp al dueño (vía Cloudflare Worker)
+    const enviar = () => fetch(aviso, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ codigo, nombre, equipo, email, tel, resumen, web: $("#web").value, agenda: calLink ? "El cliente está eligiendo fecha en Cal.com" : "Contactar al cliente para agendar" }) });
     if (calLink) {
       const u = new URL(calLink);
       u.searchParams.set("name", nombre);
       if (email) u.searchParams.set("email", email);
-      u.searchParams.set("notes", notas);
-      url = u.toString();
-    } else {
-      url = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
+      u.searchParams.set("notes", notas + (tel ? `\nWhatsApp: +${tel}` : ""));
+      window.open(u.toString(), "_blank", "noopener");   // se abre de inmediato para que el navegador no lo bloquee
+      if (aviso) enviar().catch(() => {});
+      return listo(`Se abrió el calendario para que elijas fecha y hora. Al reservar te llegará la confirmación por correo. Tu código es ${codigo}.`, u.toString(), "Abrir el calendario de nuevo");
     }
-    window.open(url, "_blank", "noopener");
+    if (aviso) {
+      $("#go").disabled = true; $("#go").textContent = "Enviando…";
+      try {
+        const r = await enviar(); if (!r.ok) throw 0;
+        return listo(`Recibimos tu cotización ${codigo}. Te escribiremos al +${tel} para confirmar la fecha y hora de tu partido.`);
+      } catch {
+        $("#go").disabled = false; $("#go").textContent = "Enviar y agendar";
+        $("#err").textContent = "No pudimos enviar tu solicitud. Puedes enviarla por WhatsApp:";
+        return listo(`No pudimos enviar tu solicitud automáticamente. Toca el botón para enviarla por WhatsApp; ya va con tu cotización ${codigo}.`, waLink, "Enviar por WhatsApp");
+      }
+    }
+    window.open(waLink, "_blank", "noopener");
     cerrar();
   };
   document.body.classList.add("ready");

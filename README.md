@@ -24,3 +24,16 @@ puede revertir desde el historial de GitHub.
 | Rojo acento (sobre negro) | `#d4161c` |
 | Blanco hueso | `#f6f4f1` |
 | Gris cálido | `#8a8580` |
+
+## Aviso por WhatsApp (Cloudflare Worker + CallMeBot)
+Cuando un cliente acepta una cotización, `cotizar.html` envía los datos a un Cloudflare Worker
+(`cloudflare/worker.js`), que te manda un WhatsApp con CallMeBot. Las claves viven solo en el Worker.
+
+1. CallMeBot: agrega a tus contactos el número que indica callmebot.com, envíale
+   "I allow callmebot to send me messages" y guarda la clave (apikey) que te responde.
+2. Cloudflare: crea una cuenta gratis → Workers → Create → "Hello World" → Deploy → Edit code,
+   pega `cloudflare/worker.js` y Deploy.
+3. En el Worker: Settings → Variables and Secrets → agrega como *Secret*
+   `TELEFONO` (ej. +56938721239) y `APIKEY` (la clave de CallMeBot).
+4. Copia la dirección del Worker (…workers.dev) y pégala en el panel → Cotizador →
+   "Link del aviso por WhatsApp". Al abrirla en el navegador debe decir `"configurado": true`.

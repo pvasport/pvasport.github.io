@@ -186,6 +186,7 @@
     "titulo": "Cotiza tu transmisión",
     "texto": "Elige la duración del partido, el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
     "calcom": "",
+    "avisos": "",
     "validezDias": 7,
     "nota": "Valores por partido según minutos por lado. El traslado fuera de las zonas indicadas se cotiza aparte.",
     "duraciones": [
