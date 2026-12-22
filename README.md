@@ -45,3 +45,9 @@ Cuando un cliente acepta una cotización, `cotizar.html` envía los datos a un C
 - Cloudflare Turnstile (opcional, recomendado): crea un widget para `pvasport.github.io`, pon la *Site Key* en el panel
   (Cotizador → Clave pública anti-robots) y la *Secret Key* en el Worker como secreto `TURNSTILE_SECRET`.
   Primero la Site Key en el panel y después el secreto en el Worker.
+
+## Contador de visitas (Cloudflare D1)
+El sitio (`inicio`) y la página de enlaces (`links`) registran visitas en `POST /visita` del Worker, que las guarda
+en una base D1 (tabla `visitas`: página, día, vistas, únicos). Una visita por conexión y página cada 30 minutos; los robots no cuentan.
+- Panel → pestaña Visitas: totales, últimos 30 días, descarga CSV y respaldo en `backups/visitas.json` (automático cada 7 días al abrir el panel).
+- Configuración: Cloudflare → Storage & Databases → D1 → Create (`pva-visitas`); en el Worker: Bindings → Add binding → D1 database, nombre `DB`.

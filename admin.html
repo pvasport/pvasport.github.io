@@ -8,7 +8,7 @@
 <style id="antiframe">html{display:none}</style>
 <script>/* Evita que otra página cargue el panel dentro de un marco (clickjacking) */
 if (window.top === window.self) document.getElementById("antiframe").remove(); else window.top.location = window.self.location;</script>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src https://api.github.com https://*.workers.dev; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#0e0e10">
 <link rel="icon" href="img/favicon.png">
 <title>Panel · PVA SPORT</title>
@@ -82,6 +82,15 @@ main{max-width:900px;margin:0 auto;padding:18px 16px 120px}
 .toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:50;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;font-size:.9rem;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw}
 .toast.bad{background:var(--red)}
 .loading{text-align:center;color:var(--muted);padding:40px 0}
+.vgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
+@media(max-width:520px){.vgrid{grid-template-columns:1fr}}
+.vcard{background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:14px}
+.vcard b{font-size:.85rem;color:var(--muted)}
+.vnum{font-size:2rem;font-weight:900;font-variant-numeric:tabular-nums;margin:2px 0}
+.vcard small{color:var(--muted);font-size:.78rem}
+.vbars{display:flex;align-items:flex-end;gap:3px;height:110px;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px}
+.vbar{flex:1;background:var(--red);border-radius:3px 3px 0 0;min-height:2px}
+.vnote{display:block;color:var(--muted);font-size:.78rem;margin-top:10px}
 </style>
 </head>
 <body>
@@ -149,6 +158,8 @@ const CABECERA = [
 ];
 const clp = v => v == null || v === "" ? "" : "$" + Number(v).toLocaleString("es-CL");
 const SCHEMA = [
+  { id: "contador", n: "Visitas", d: "Contador histórico de visitas del sitio y de la página de enlaces. Se guarda en la base de datos de tu Worker y se respalda en GitHub cada semana.", c: [
+    { k: "mostrar", l: "Mostrar el contador al público (pie de página)", t: "toggle", h: "Aunque lo ocultes, las visitas se siguen contando." } ], extra: () => panelVisitas() },
   { id: "general", n: "General", d: "Datos de contacto y redes que se usan en el sitio y en la página de enlaces.", c: [
     { k: "tituloPagina", l: "Título en la pestaña del navegador" },
     { k: "whatsapp", l: "Número de WhatsApp", t: "tel", h: "Solo números, con código de país. Ej: 56938721239" },
@@ -280,6 +291,7 @@ async function login(t, remember) {
   $("#who").textContent = "Conectado como " + user.login;
   $("#login").classList.add("hidden"); $("#app").classList.remove("hidden");
   await load();
+  respaldoSemanal();
 }
 // Lee siempre la última versión: primero el último commit de la rama y luego el archivo en ese commit exacto
 // (leer por commit evita respuestas en caché justo después de guardar).
@@ -293,6 +305,57 @@ async function load() {
   data = r.json; sha = r.sha; base = JSON.stringify(r.json);
   setDirty(false); renderTabs(); renderPanel();
 }
+// ---- Visitas: estadísticas, descarga CSV y respaldo en GitHub ----
+const RESPALDO = "backups/visitas.json";
+const workerURL = () => { const u = String(data?.cotizador?.avisos || "").trim().replace(/\/+$/, ""); return /^https:\/\//.test(u) ? u : ""; };
+async function visitasTodo() {
+  const r = await fetch(workerURL() + "/visitas?todo=1", { cache: "no-store" });
+  if (!r.ok) throw Object.assign(new Error((await r.json().catch(() => ({}))).error || "No se pudo leer el contador"), { status: r.status });
+  return r.json();
+}
+async function respaldarVisitas(v, silencioso) {
+  let prev = null; try { prev = await gh(`/contents/${RESPALDO}?ref=${BRANCH}`); } catch (e) { if (e.status !== 404) throw e; }
+  const cuerpo = JSON.stringify({ generado: new Date().toISOString(), ...v }, null, 2) + "\n";
+  await gh(`/contents/${RESPALDO}`, { method: "PUT", body: JSON.stringify({ message: "Panel: respaldo del contador de visitas", content: toB64(new TextEncoder().encode(cuerpo)), branch: BRANCH, ...(prev ? { sha: prev.sha } : {}) }) });
+  if (!silencioso) toast("Respaldo guardado en GitHub (backups/visitas.json).");
+}
+// Respaldo automático: si el último tiene más de 7 días, se hace uno al abrir el panel
+async function respaldoSemanal() {
+  if (!workerURL()) return;
+  try {
+    let viejo = true;
+    try { const f = await gh(`/contents/${RESPALDO}?ref=${BRANCH}`); viejo = Date.now() - new Date(JSON.parse(fromB64(f.content)).generado).getTime() > 7 * 864e5; } catch (e) { if (e.status !== 404) return; }
+    if (viejo) await respaldarVisitas(await visitasTodo(), true);
+  } catch {}
+}
+function panelVisitas() {
+  const box = el("div", { className: "vis" }, el("p", { className: "loading", textContent: "Cargando visitas…" }));
+  if (!workerURL()) { box.replaceChildren(el("p", { className: "desc", textContent: "Primero configura el link del Worker en la pestaña Cotizador." })); return box; }
+  visitasTodo().then(v => {
+    const N = x => Number(x || 0).toLocaleString("es-CL");
+    const tarj = (nombre, p) => el("div", { className: "vcard" }, el("b", { textContent: nombre }),
+      el("div", { className: "vnum", textContent: N(p.vistas) }), el("small", { textContent: `visitas · ${N(p.unicos)} visitantes únicos · hoy ${N(p.hoy)}` }));
+    const dias = [...Array(30)].map((_, i) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date(Date.now() - (29 - i) * 864e5)));
+    const por = {}; (v.dias || []).forEach(x => { por[x.dia] = (por[x.dia] || 0) + (x.vistas || 0); });
+    const max = Math.max(1, ...dias.map(d => por[d] || 0));
+    const barras = el("div", { className: "vbars", title: "Visitas de los últimos 30 días (sitio + enlaces)" },
+      ...dias.map(d => el("div", { className: "vbar", title: `${d.split("-").reverse().join("/")}: ${por[d] || 0} visitas`, style: `height:${Math.max(2, (por[d] || 0) / max * 100)}%` })));
+    const csv = () => {
+      const filas = [["dia", "pagina", "vistas", "unicos"], ...(v.dias || []).map(x => [x.dia, x.pagina, x.vistas, x.unicos])];
+      const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + filas.map(f => f.join(";")).join("\r\n")], { type: "text/csv;charset=utf-8" })), download: `visitas-pva-${v.hoy}.csv` });
+      document.body.append(a); a.click(); a.remove();
+    };
+    const btnR = el("button", { className: "btn ghost sm", type: "button", textContent: "Respaldar ahora en GitHub", onclick: async () => {
+      btnR.disabled = true; try { await respaldarVisitas(await visitasTodo()); } catch (e) { toast("No se pudo respaldar: " + e.message, true); } btnR.disabled = false; } });
+    box.replaceChildren(
+      el("div", { className: "vgrid" }, tarj("Sitio principal", v.paginas.inicio), tarj("Página de enlaces", v.paginas.links)),
+      el("div", { className: "group", textContent: "Últimos 30 días" }), barras,
+      el("div", { className: "list-actions" }, el("button", { className: "btn ghost sm", type: "button", textContent: "Descargar todo en Excel (CSV)", onclick: csv }), btnR),
+      el("small", { className: "vnote", textContent: "Cada visita se cuenta una vez cada 30 minutos por persona; los robots no cuentan. Copia de seguridad semanal automática en backups/visitas.json." }));
+  }).catch(e => box.replaceChildren(el("p", { className: "desc", textContent: e.status === 503 ? "Falta conectar la base de datos D1 al Worker (enlace DB). Sigue los pasos que te envié." : "No se pudo leer el contador: " + e.message })));
+  return box;
+}
+
 // Combina tus cambios con los hechos en otro lugar (otro navegador o una actualización del sitio):
 // donde solo tú cambiaste algo se usa lo tuyo; donde solo cambió el otro, se usa lo de ellos.
 function combinar(b, mio, otro) {
@@ -376,7 +439,7 @@ function renderTabs() {
 function renderPanel() {
   const s = SCHEMA.find(x => x.id === tab);
   data[s.id] ??= {};
-  $("#main").replaceChildren(el("div", { className: "panel" }, el("h2", { textContent: s.n }), el("p", { className: "desc", textContent: s.d }), ...fields(s.c, data[s.id])));
+  $("#main").replaceChildren(el("div", { className: "panel" }, el("h2", { textContent: s.n }), el("p", { className: "desc", textContent: s.d }), ...fields(s.c, data[s.id]), s.extra ? s.extra() : null));
 }
 const previews = {};
 function fields(defs, obj) {

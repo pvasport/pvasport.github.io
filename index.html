@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self'; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev; frame-src https://www.youtube-nocookie.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PVA SPORT | Transmisión Deportiva en Vivo</title>
@@ -168,6 +168,7 @@ body{opacity:0;transition:opacity .25s}body.ready{opacity:1}
 footer{background:var(--ink);border-top:1px solid #222;padding:34px 0;color:#a19c97;font-size:.88rem}
 footer .wrap{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px}
 footer img{height:38px;width:auto}
+.visitas{font-variant-numeric:tabular-nums;opacity:.85}
 .soc{display:flex;gap:10px}.soc a{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid #2a2a2e;transition:border-color .15s}.soc a:hover{border-color:#fff}.soc svg{width:17px;height:17px;fill:#f3f1ee}
 .wa-float{position:fixed;right:18px;bottom:18px;z-index:60;width:58px;height:58px;border-radius:50%;background:#25d366;display:grid;place-items:center;box-shadow:0 10px 30px rgba(0,0,0,.35);transition:transform .15s}
 .wa-float:hover{transform:scale(1.08)}
@@ -346,6 +347,7 @@ footer img{height:38px;width:auto}
     <img src="img/logo-blanco.png" alt="PVA Sport" width="600" height="332">
     <span>© <span id="year"></span> PVA SPORT · Transmisión Deportiva · <span data-t="general.ciudad"></span></span>
     <span id="foot-contact"></span>
+    <span id="visitas" class="visitas" hidden></span>
     <nav class="soc" id="soc" aria-label="Redes sociales"></nav>
   </div>
 </footer>
@@ -468,6 +470,20 @@ footer img{height:38px;width:auto}
     tt:"M12.5 0h3.9c.2 1.9 1 3.6 2.6 4.6 1.1.8 2.4 1.2 3.8 1.3v3.9a9.4 9.4 0 0 1-6.3-2.1v8.6c0 4.6-3.3 7.7-7.6 7.7A7.6 7.6 0 0 1 1.1 16c0-4.4 3.6-7.9 8.4-7.5v4a3.7 3.7 0 0 0-4.4 3.5 3.7 3.7 0 0 0 3.8 3.7c2 0 3.6-1.4 3.6-3.9z" };
   const redes = [["ig", ig && `https://www.instagram.com/${encodeURIComponent(ig)}/`, "Instagram"], ["yt", url(G.youtubeCanal), "YouTube"], ["fb", url(G.facebook), "Facebook"], ["tt", url(G.tiktok), "TikTok"]].filter(r => r[1]);
   $("#soc").innerHTML = redes.map(([k, u, n]) => `<a href="${esc(u)}" target="_blank" rel="noopener" aria-label="${n}"><svg viewBox="0 0 24 24"><path d="${P[k]}"/></svg></a>`).join("");
+
+  // Contador de visitas (histórico en la base de datos del Worker)
+  (async () => {
+    const W = String(C.cotizador?.avisos || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\//.test(W)) return;
+    const pagina = "inicio", clave = "pva_visto_" + pagina, hoy = new Date().toDateString();
+    let nuevo = true; try { nuevo = localStorage.getItem(clave) !== hoy; localStorage.setItem(clave, hoy); } catch {}
+    try {
+      const r = await fetch(W + "/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pagina, nuevo }) });
+      const v = await r.json();
+      const el = document.getElementById("visitas");
+      if (r.ok && el && C.contador?.mostrar !== false && Number(v.vistas) > 0) { el.textContent = `👁 ${Number(v.vistas).toLocaleString("es-CL")} visitas`; el.hidden = false; }
+    } catch {}
+  })();
 
   // Menú móvil
   const menu = $("#menu");

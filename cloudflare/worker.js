@@ -3,6 +3,7 @@
 //   TELEFONO         : tu número con código de país, ej. +56938721239
 //   APIKEY           : la clave que te envía CallMeBot
 //   TURNSTILE_SECRET : (recomendado) clave secreta de Cloudflare Turnstile, para bloquear robots
+// Base de datos (opcional, para el contador de visitas): un enlace D1 llamado DB
 // Este archivo no contiene ninguna clave: puede estar público sin riesgo.
 
 const ORIGENES = ["https://pvasport.github.io"]; // sitios autorizados a enviar avisos
@@ -71,6 +72,22 @@ async function precioOficial(sel, hora) {
 const clp = v => "$" + Math.round(v).toLocaleString("es-CL");
 // Quita enlaces de los textos libres para que nadie pueda colarte un link engañoso en el aviso
 const sinLinks = s => s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[enlace eliminado]");
+// ---- Contador de visitas (Cloudflare D1) ----
+const PAGINAS = ["inicio", "links"];
+const BOTS = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|discord|curl|wget|python|headless|lighthouse|monitor/i;
+const hoyChile = () => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date());
+let tablaLista = false;
+async function tabla(db) {
+  if (tablaLista) return;
+  await db.prepare("CREATE TABLE IF NOT EXISTS visitas (pagina TEXT NOT NULL, dia TEXT NOT NULL, vistas INTEGER NOT NULL DEFAULT 0, unicos INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (pagina, dia))").run();
+  tablaLista = true;
+}
+async function totales(db) {
+  const { results } = await db.prepare("SELECT pagina, SUM(vistas) AS vistas, SUM(unicos) AS unicos, SUM(CASE WHEN dia = ? THEN vistas ELSE 0 END) AS hoy FROM visitas GROUP BY pagina").bind(hoyChile()).all();
+  const r = {}; for (const p of PAGINAS) r[p] = { vistas: 0, unicos: 0, hoy: 0 };
+  for (const x of results || []) if (r[x.pagina]) r[x.pagina] = { vistas: x.vistas || 0, unicos: x.unicos || 0, hoy: x.hoy || 0 };
+  return r;
+}
 const iguales = (a, b) => { a = String(a); b = String(b); let x = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) x |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return x === 0; };
 
 export default {
@@ -79,7 +96,7 @@ export default {
     const permitido = ORIGENES.includes(origin);
     const cors = {
       "Access-Control-Allow-Origin": permitido ? origin : ORIGENES[0],
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin",
@@ -97,6 +114,36 @@ export default {
       return { ok: !error, estado: r.status, respuesta: texto };
     };
 
+    const ruta = new URL(req.url).pathname;
+
+    // Registrar una visita: POST /visita {"pagina":"inicio"|"links","nuevo":true|false}
+    if (ruta === "/visita" && req.method === "POST") {
+      if (!permitido) return resp(403, { error: "Origen no permitido" });
+      if (!env.DB) return resp(503, { error: "Falta la base de datos (enlace DB)" });
+      let v = {}; try { const tx = await req.text(); if (tx.length > 300) return resp(413, { error: "Solicitud demasiado grande" }); v = JSON.parse(tx || "{}"); } catch {}
+      const pagina = PAGINAS.includes(v?.pagina) ? v.pagina : null;
+      if (!pagina) return resp(400, { error: "Página inválida" });
+      await tabla(env.DB);
+      const ipV = req.headers.get("CF-Connecting-IP") || "x";
+      // Se cuenta una visita por conexión y página cada 30 minutos (recargar no infla el contador); robots no cuentan
+      const cuenta = !BOTS.test(req.headers.get("User-Agent") || "") && (await contar(`visita/${pagina}/${ipV}`, 1, 1800));
+      if (cuenta) await env.DB.prepare("INSERT INTO visitas (pagina, dia, vistas, unicos) VALUES (?1, ?2, 1, ?3) ON CONFLICT (pagina, dia) DO UPDATE SET vistas = vistas + 1, unicos = unicos + ?3")
+        .bind(pagina, hoyChile(), v.nuevo === true ? 1 : 0).run();
+      return resp(200, { contada: !!cuenta, ...(await totales(env.DB))[pagina] });
+    }
+    // Consultar visitas: GET /visitas (totales) · GET /visitas?dias=90 (detalle por día) · GET /visitas?todo=1 (todo el histórico)
+    if (ruta === "/visitas" && req.method === "GET") {
+      if (!env.DB) return resp(503, { error: "Falta la base de datos (enlace DB)" });
+      await tabla(env.DB);
+      const q = new URL(req.url).searchParams;
+      const out = { paginas: await totales(env.DB), hoy: hoyChile() };
+      if (q.get("todo") === "1" || q.get("dias")) {
+        const desde = q.get("todo") === "1" ? "0000-00-00" : new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santiago" }).format(new Date(Date.now() - Math.min(3650, Math.max(1, parseInt(q.get("dias")) || 30)) * 864e5));
+        out.dias = (await env.DB.prepare("SELECT dia, pagina, vistas, unicos FROM visitas WHERE dia >= ? ORDER BY dia, pagina").bind(desde).all()).results || [];
+      }
+      return resp(200, out);
+    }
+
     if (req.method === "GET") {
       const u = new URL(req.url);
       // Prueba manual: abre .../prueba?clave=TU_APIKEY en el navegador para enviarte un mensaje de prueba
@@ -111,7 +158,7 @@ export default {
         try { return resp(200, { telefono: env.TELEFONO, ...(await callmebot("✅ Prueba de avisos PVA SPORT")) }); }
         catch { return resp(502, { error: "No se pudo contactar a CallMeBot" }); }
       }
-      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY), antirobots: !!env.TURNSTILE_SECRET });
+      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY), antirobots: !!env.TURNSTILE_SECRET, visitas: !!env.DB });
     }
     if (req.method !== "POST") return resp(405, { error: "Método no permitido" });
     if (!permitido) return resp(403, { error: "Origen no permitido" });

@@ -318,5 +318,8 @@
         "porcentaje": 25
       }
     ]
+  },
+  "contador": {
+    "mostrar": true
   }
 }

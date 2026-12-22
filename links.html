@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' https://*.workers.dev; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PVA SPORT · Enlaces</title>
@@ -48,7 +48,8 @@ a{color:inherit;text-decoration:none}
 .icons{display:flex;gap:18px;margin-top:26px}
 .icons a{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--ink2);border:1px solid var(--line)}
 .icons svg{width:20px;height:20px;fill:var(--txt)}
-footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center}
+footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center;line-height:1.8}
+.visitas{font-variant-numeric:tabular-nums}
 </style>
 <noscript><style>body{opacity:1}</style></noscript>
 </head>
@@ -60,7 +61,7 @@ footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center}
   <nav class="links" id="links" aria-label="Enlaces de PVA SPORT"></nav>
   <div id="next"></div>
   <div class="icons" id="icons"></div>
-  <footer>© <span id="y"></span> PVA SPORT · <span id="city"></span></footer>
+  <footer>© <span id="y"></span> PVA SPORT · <span id="city"></span><br><span id="visitas" class="visitas" hidden></span></footer>
 </main>
 <script>
 (async () => {
@@ -117,6 +118,19 @@ footer{margin-top:28px;color:#6d6863;font-size:.75rem;text-align:center}
 
   document.getElementById("bio").textContent = E.bio || "Streaming deportivo de fútbol amateur";
   document.getElementById("city").textContent = G.ciudad || "";
+  // Contador de visitas (histórico en la base de datos del Worker)
+  (async () => {
+    const W = String(C.cotizador?.avisos || "").trim().replace(/\/+$/, "");
+    if (!/^https:\/\//.test(W)) return;
+    const pagina = "links", clave = "pva_visto_" + pagina, hoy = new Date().toDateString();
+    let nuevo = true; try { nuevo = localStorage.getItem(clave) !== hoy; localStorage.setItem(clave, hoy); } catch {}
+    try {
+      const r = await fetch(W + "/visita", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pagina, nuevo }) });
+      const v = await r.json();
+      const el = document.getElementById("visitas");
+      if (r.ok && el && C.contador?.mostrar !== false && Number(v.vistas) > 0) { el.textContent = `👁 ${Number(v.vistas).toLocaleString("es-CL")} visitas`; el.hidden = false; }
+    } catch {}
+  })();
   document.getElementById("y").textContent = new Date().getFullYear();
   document.body.classList.add("ready");
 })();
