@@ -185,10 +185,6 @@
     "mostrar": true,
     "titulo": "Cotiza tu transmisión",
     "texto": "Elige la duración del partido, el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
-<<<<<<< Updated upstream
-    "calcom": "https://cal.com/reserva-de-transmision",
-=======
->>>>>>> Stashed changes
     "avisos": "https://pva-avisos.q86zmchhxw.workers.dev",
     "turnstile": "0x4AAAAAAG8iIJ5renX_4hal",
     "validezDias": 7,
