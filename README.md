@@ -51,3 +51,8 @@ El sitio (`inicio`) y la página de enlaces (`links`) registran visitas en `POST
 en una base D1 (tabla `visitas`: página, día, vistas, únicos). Una visita por conexión y página cada 30 minutos; los robots no cuentan.
 - Panel → pestaña Visitas: totales, últimos 30 días, descarga CSV y respaldo en `backups/visitas.json` (automático cada 7 días al abrir el panel).
 - Configuración: Cloudflare → Storage & Databases → D1 → Create (`pva-visitas`); en el Worker: Bindings → Add binding → D1 database, nombre `DB`.
+
+## Aviso por correo (Resend)
+Además del WhatsApp, el Worker envía el aviso por correo si tiene los secretos `RESEND_KEY` (clave de resend.com)
+y `EMAIL` (el correo de tu cuenta Resend). Incluye botones para responder por WhatsApp y agregar a Google Calendar,
+y un archivo .ics adjunto. Basta con que llegue por uno de los dos canales.

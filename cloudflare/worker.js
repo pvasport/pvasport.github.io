@@ -3,6 +3,7 @@
 //   TELEFONO         : tu número con código de país, ej. +56938721239
 //   APIKEY           : la clave que te envía CallMeBot
 //   TURNSTILE_SECRET : (recomendado) clave secreta de Cloudflare Turnstile, para bloquear robots
+//   RESEND_KEY + EMAIL : (opcional) clave de Resend y tu correo, para recibir también los avisos por email
 // Base de datos (opcional, para el contador de visitas): un enlace D1 llamado DB
 // Este archivo no contiene ninguna clave: puede estar público sin riesgo.
 
@@ -88,6 +89,17 @@ async function totales(db) {
   for (const x of results || []) if (r[x.pagina]) r[x.pagina] = { vistas: x.vistas || 0, unicos: x.unicos || 0, hoy: x.hoy || 0 };
   return r;
 }
+// ---- Aviso por correo (Resend) ----
+const html = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+async function correo(env, { asunto, texto, cuerpo, adjunto }) {
+  const r = await fetch("https://api.resend.com/emails", {
+    method: "POST", headers: { Authorization: `Bearer ${env.RESEND_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: "PVA SPORT <onboarding@resend.dev>", to: [env.EMAIL], subject: asunto, text: texto, html: cuerpo, ...(adjunto ? { attachments: [adjunto] } : {}) }),
+  });
+  if (!r.ok) console.log("Resend:", r.status, (await r.text()).slice(0, 200));
+  return r.ok;
+}
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
 const iguales = (a, b) => { a = String(a); b = String(b); let x = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) x |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return x === 0; };
 
 export default {
@@ -155,10 +167,12 @@ export default {
           if (!(await contar("prueba-fallos", LIMITES.pruebaTotalHora, 3600))) return resp(429, { error: "Prueba bloqueada por intentos fallidos. Espera una hora." });
           return resp(403, { error: "Clave incorrecta" });
         }
-        try { return resp(200, { telefono: env.TELEFONO, ...(await callmebot("✅ Prueba de avisos PVA SPORT")) }); }
-        catch { return resp(502, { error: "No se pudo contactar a CallMeBot" }); }
+        let wa = {}, mail = null;
+        try { wa = await callmebot("✅ Prueba de avisos PVA SPORT"); } catch { wa = { ok: false, respuesta: "No se pudo contactar a CallMeBot" }; }
+        if (env.RESEND_KEY && env.EMAIL) { try { mail = await correo(env, { asunto: "✅ Prueba de avisos PVA SPORT", texto: "Si lees esto, los avisos por correo funcionan.", cuerpo: "<p>✅ Si lees esto, los avisos por correo de <b>PVA SPORT</b> funcionan.</p>" }); } catch { mail = false; } }
+        return resp(200, { telefono: env.TELEFONO, whatsapp: wa, correo: mail === null ? "no configurado" : mail ? "enviado" : "falló" });
       }
-      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY), antirobots: !!env.TURNSTILE_SECRET, visitas: !!env.DB });
+      return resp(200, { ok: true, servicio: "Avisos PVA SPORT", configurado: !!(env.TELEFONO && env.APIKEY), antirobots: !!env.TURNSTILE_SECRET, visitas: !!env.DB, correo: !!(env.RESEND_KEY && env.EMAIL) });
     }
     if (req.method !== "POST") return resp(405, { error: "Método no permitido" });
     if (!permitido) return resp(403, { error: "Origen no permitido" });
@@ -235,12 +249,40 @@ export default {
       calendario ? `🗓️ Agregar a tu calendario: ${calendario}` : "",
     ].filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i < a.length - 1)).join("\n");
 
-    try {
-      const r = await callmebot(msg);
-      if (!r.ok) { console.log("CallMeBot:", r.respuesta); return resp(502, { error: "No se pudo enviar el aviso" }); }
-      return resp(200, { ok: true });
-    } catch {
-      return resp(502, { error: "No se pudo contactar a CallMeBot" });
+    // Correo con el mismo contenido, botones y un archivo de calendario adjunto
+    const envios = [callmebot(msg).then(r => { if (!r.ok) console.log("CallMeBot:", r.respuesta); return r.ok; })];
+    if (env.RESEND_KEY && env.EMAIL) {
+      const fechaTxt = (resumen.split("\n").find(l => l.startsWith("Fecha:")) || "").replace("Fecha: ", "");
+      let adjunto = null;
+      if (fecha && hora) {
+        const f = x => x.toISOString().replace(/[-:]/g, "").slice(0, 15);
+        const ini = new Date(`${fecha}T${hora}:00Z`), fin = new Date(ini.getTime() + duracion * 6e4);
+        const e = s => String(s).replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+        const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PVA SPORT//Avisos//ES", "METHOD:PUBLISH", "BEGIN:VEVENT",
+          `UID:${codigo}@pvasport.github.io`, `DTSTAMP:${f(new Date())}Z`, `DTSTART;TZID=America/Santiago:${f(ini)}`, `DTEND;TZID=America/Santiago:${f(fin)}`,
+          `SUMMARY:${e("PVA SPORT · " + (equipo || nombre))}`, `LOCATION:${e(cancha)}`, `DESCRIPTION:${e(`Cotización ${codigo}\n${nombre}${tel ? " · +" + tel : ""}\n\n${resumen}`)}`,
+          "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Transmisión PVA SPORT", "TRIGGER:-P1D", "END:VALARM",
+          "BEGIN:VALARM", "ACTION:DISPLAY", "DESCRIPTION:Transmisión PVA SPORT", "TRIGGER:-PT2H", "END:VALARM", "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+        adjunto = { filename: `partido-${codigo}.ics`, content: b64(ics) };
+      }
+      const boton = (href, txt, color) => `<a href="${html(href)}" style="display:inline-block;background:${color};color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:8px;margin:4px 6px 4px 0">${txt}</a>`;
+      const filas = resumen.split("\n").map(l => `<tr><td style="padding:4px 0;border-bottom:1px solid #eee">${html(l)}</td></tr>`).join("");
+      const alerta = control.startsWith("✅") ? "#1d7a3a" : "#a00101";
+      const cuerpo = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#0e0e10">
+        <div style="background:#0e0e10;color:#fff;padding:18px 20px;border-radius:12px 12px 0 0"><b style="font-size:20px">🎥 Nueva cotización aceptada</b><br><span style="color:#d4161c;font-weight:700">${html(codigo)}</span></div>
+        <div style="border:1px solid #e3ded8;border-top:0;padding:18px 20px;border-radius:0 0 12px 12px">
+          <p style="font-size:16px;margin:0 0 6px"><b>👤 ${html(nombre)}</b>${equipo ? " · " + html(equipo) : ""}</p>
+          ${tel ? `<p style="margin:0 0 14px">📱 +${html(tel)}</p>` : ""}
+          <table style="width:100%;border-collapse:collapse;font-size:14px">${filas}</table>
+          <p style="color:${alerta};font-weight:700;margin:14px 0">${html(control)}</p>
+          ${tel ? boton(`https://wa.me/${tel}`, "💬 Responder por WhatsApp", "#25d366") : ""}${calendario ? boton(calendario, "🗓️ Agregar a Google Calendar", "#a00101") : ""}
+          ${adjunto ? `<p style="color:#5f5a55;font-size:12px;margin-top:14px">Adjunto va el archivo del partido para tu calendario (iPhone, Outlook, Android), con recordatorios 1 día y 2 horas antes.</p>` : ""}
+        </div></div>`;
+      envios.push(correo(env, { asunto: `🎥 Nueva cotización ${codigo}${fechaTxt ? " · " + fechaTxt : ""}`, texto: msg, cuerpo, adjunto }).catch(() => false));
     }
+    const [okWa, okMail] = await Promise.all(envios.map(p => p.catch(() => false)));
+    // Basta con que llegue por uno de los dos canales
+    if (okWa || okMail) return resp(200, { ok: true, whatsapp: !!okWa, ...(envios.length > 1 ? { correo: !!okMail } : {}) });
+    return resp(502, { error: "No se pudo enviar el aviso" });
   },
 };
