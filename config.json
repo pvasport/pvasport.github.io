@@ -307,11 +307,11 @@
     "descuentos": [
       {
         "desde": 3,
-        "porcentaje": 10
+        "porcentaje": 15
       },
       {
         "desde": 6,
-        "porcentaje": 15
+        "porcentaje": 25
       }
     ]
   }
