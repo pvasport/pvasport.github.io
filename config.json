@@ -182,7 +182,7 @@
     "extra": []
   },
   "cotizador": {
-    "mostrar": false,
+    "mostrar": true,
     "titulo": "Cotiza tu transmisión",
     "texto": "Elige la duración del partido, el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
     "calcom": "",
