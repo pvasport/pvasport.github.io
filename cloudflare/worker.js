@@ -6,7 +6,7 @@
 // Este archivo no contiene ninguna clave: puede estar público sin riesgo.
 
 const ORIGENES = ["https://pvasport.github.io"]; // sitios autorizados a enviar avisos
-const MAX = { nombre: 80, equipo: 80, email: 120, tel: 15, resumen: 900, agenda: 120 };
+const MAX = { nombre: 80, equipo: 80, tel: 15, resumen: 1000, agenda: 120, cancha: 120 };
 const LIMITES = {
   ipMinuto: 1,      // avisos por minuto desde una misma conexión
   ipHora: 5,        // avisos por hora desde una misma conexión
@@ -87,8 +87,10 @@ export default {
     // Limpieza: texto plano, sin caracteres de control, con largo máximo
     const t = (v, n) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
     const codigo = t(d.codigo, 20), nombre = t(d.nombre, MAX.nombre), equipo = t(d.equipo, MAX.equipo);
-    const email = t(d.email, MAX.email), tel = t(d.tel, MAX.tel).replace(/\D/g, "");
-    const resumen = t(d.resumen, MAX.resumen), agenda = t(d.agenda, MAX.agenda);
+    const tel = t(d.tel, MAX.tel).replace(/\D/g, "");
+    const resumen = t(d.resumen, MAX.resumen), agenda = t(d.agenda, MAX.agenda), cancha = t(d.cancha, MAX.cancha);
+    const fecha = /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? d.fecha : "", hora = /^\d{2}:\d{2}$/.test(d.hora) ? d.hora : "";
+    const duracion = Math.min(300, Math.max(30, Number(d.duracion) || 90));
 
     // Trampas para robots: campo oculto lleno o formulario enviado demasiado rápido → se ignora en silencio
     if (t(d.web, 50) || !(Number(d.t) >= TIEMPO_MINIMO)) return resp(200, { ok: true });
@@ -113,6 +115,16 @@ export default {
       return resp(429, { error: "Espera un momento antes de volver a enviar" });
     if (!(await contar("total-hora", LIMITES.totalHora, 3600))) return resp(429, { error: "Demasiadas solicitudes, intenta más tarde" });
 
+    // Link para agregar el partido a tu Google Calendar (hora de Chile)
+    let calendario = "";
+    if (fecha && hora) {
+      const ini = new Date(`${fecha}T${hora}:00Z`), fin = new Date(ini.getTime() + duracion * 6e4);
+      const f = x => x.toISOString().replace(/[-:]/g, "").slice(0, 15);
+      calendario = "https://calendar.google.com/calendar/render?" + new URLSearchParams({
+        action: "TEMPLATE", text: `PVA SPORT · ${equipo || nombre}`, dates: `${f(ini)}/${f(fin)}`, ctz: "America/Santiago",
+        location: cancha, details: `Cotización ${codigo} · ${nombre}${tel ? " · +" + tel : ""}` });
+    }
+
     const msg = [
       "🎥 *Nueva cotización aceptada*",
       `*${codigo}*`,
@@ -120,11 +132,11 @@ export default {
       `👤 ${nombre}${equipo ? " · " + equipo : ""}`,
       tel ? `📱 +${tel}` : "",
       tel ? `💬 Responder: https://wa.me/${tel}` : "",
-      email ? `✉️ ${email}` : "",
       "",
       resumen,
       "",
-      agenda ? `📅 ${agenda}` : "",
+      agenda ? `✅ ${agenda}` : "",
+      calendario ? `🗓️ Agregar a tu calendario: ${calendario}` : "",
     ].filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i < a.length - 1)).join("\n");
 
     try {

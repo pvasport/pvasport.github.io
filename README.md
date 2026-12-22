@@ -6,7 +6,7 @@ Sitio estático de PVA SPORT (streaming deportivo de fútbol amateur, Viña del 
 - `index.html`: diseño del sitio. Lee su contenido desde `config.json`.
 - `config.json`: todos los textos, planes, partidos, auspiciadores y datos de contacto.
 - `links.html`: página de enlaces para la bio de Instagram (WhatsApp Business, redes y sitio).
-- `cotizar.html`: cotizador en línea; al aceptar, el cliente agenda en Cal.com (o por WhatsApp si no hay link) con la cotización escrita.
+- `cotizar.html`: cotizador en línea; el cliente elige fecha, hora y cancha, te llega el aviso por WhatsApp con un link para agregarlo a tu Google Calendar, y el cliente puede agregar el partido a su calendario (Google o archivo .ics con recordatorios 1 día y 2 horas antes).
 - `admin.html`: panel de control privado para editar `config.json` desde el navegador.
 - `img/`: logos y favicon. Los logos de auspiciadores subidos desde el panel quedan en `img/auspiciadores/`.
 

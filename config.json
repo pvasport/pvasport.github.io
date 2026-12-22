@@ -185,10 +185,16 @@
     "mostrar": true,
     "titulo": "Cotiza tu transmisión",
     "texto": "Elige la duración del partido, el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
+<<<<<<< Updated upstream
     "calcom": "https://cal.com/reserva-de-transmision",
+=======
+>>>>>>> Stashed changes
     "avisos": "https://pva-avisos.q86zmchhxw.workers.dev",
     "turnstile": "0x4AAAAAAG8iIJ5renX_4hal",
     "validezDias": 7,
+    "anticipacionDias": 1,
+    "horaDesde": "08:00",
+    "horaHasta": "23:00",
     "nota": "Valores por partido según minutos por lado. El traslado fuera de las zonas indicadas se cotiza aparte.",
     "duraciones": [
       {
@@ -297,11 +303,13 @@
     "horarios": [
       {
         "nombre": "Día (antes de las 20:00)",
-        "recargo": 0
+        "recargo": 0,
+        "desde": "00:00"
       },
       {
         "nombre": "Noche (desde las 20:00)",
-        "recargo": 10000
+        "recargo": 10000,
+        "desde": "20:00"
       }
     ],
     "descuentos": [

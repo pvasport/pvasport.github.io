@@ -184,13 +184,15 @@ const SCHEMA = [
       { k: "destacado", l: "Plan destacado (fondo negro)", t: "toggle" },
       { k: "cinta", l: "Cinta roja (opcional)", h: "Ej: Más pedido" } ] },
   ]},
-  { id: "cotizador", n: "Cotizador", d: "Precios del cotizador en línea (/cotizar.html). Mientras esté apagado, puedes revisarlo con el botón «Cotizador» de arriba.", c: [
+  { id: "cotizador", n: "Cotizador", d: "Precios del cotizador en línea (/cotizar.html). Mientras esté apagado, puedes revisarlo con el botón «Cotizador» de arriba. El cliente elige fecha, hora y cancha, y recibe un recordatorio de calendario.", c: [
     { k: "mostrar", l: "Publicar el cotizador (los botones «Cotizar» del sitio llevarán aquí)", t: "toggle" },
     { k: "titulo", l: "Título" }, { k: "texto", l: "Texto de introducción", t: "area" },
-    { k: "calcom", l: "Link de agendamiento de Cal.com", t: "url", h: "Ej: https://cal.com/pvasport/transmision. Vacío = al aceptar, el cliente agenda por WhatsApp con la cotización escrita." },
     { k: "avisos", l: "Link del aviso por WhatsApp (Cloudflare Worker)", t: "url", h: "Ej: https://pva-avisos.tu-cuenta.workers.dev. Te llega un WhatsApp cada vez que un cliente acepta una cotización. Vacío = sin aviso automático." },
     { k: "turnstile", l: "Clave pública anti-robots (Cloudflare Turnstile · Site Key)", h: "Opcional pero recomendado. Debe ir junto con TURNSTILE_SECRET en el Worker. Vacío = sin verificación «no soy un robot»." },
     { k: "validezDias", l: "Días de validez de la cotización", t: "number", step: "1" },
+    { k: "anticipacionDias", l: "Días de anticipación mínima para agendar", t: "number", step: "1", h: "0 = el mismo día. 1 = desde mañana." },
+    { k: "horaDesde", l: "Hora más temprana para un partido", t: "time" },
+    { k: "horaHasta", l: "Hora más tarde para un partido", t: "time" },
     { k: "nota", l: "Nota bajo las opciones", t: "area" },
     { g: "Precios" },
     { k: "duraciones", l: "Precio base según minutos por lado", t: "list", sum: i => `${i.minutos ?? "?"} min por lado · ${clp(i.valor)}${i.etiqueta ? " · " + i.etiqueta : ""}`, nuevo: { minutos: null, valor: null, etiqueta: "", soloPlanes: [] }, c: [
@@ -206,8 +208,9 @@ const SCHEMA = [
       { k: "incluidoEn", l: "Ya incluido en los planes", t: "lines", h: "Un plan por línea, con el nombre exacto. Ej: Pro" } ] },
     { k: "zonas", l: "Zonas (recargo por traslado, por partido)", t: "list", sum: i => `${i.nombre || ""} · ${i.recargo == null ? "a convenir" : clp(i.recargo)}`, nuevo: { nombre: "", recargo: 0 }, c: [
       { k: "nombre", l: "Comunas o zona" }, { k: "recargo", l: "Recargo (CLP)", t: "number", h: "0 = sin recargo. Vacío = «a convenir»." } ] },
-    { k: "horarios", l: "Horarios (recargo por partido)", t: "list", sum: i => `${i.nombre || ""} · ${i.recargo == null ? "a convenir" : clp(i.recargo)}`, nuevo: { nombre: "", recargo: 0 }, c: [
-      { k: "nombre", l: "Horario" }, { k: "recargo", l: "Recargo (CLP)", t: "number", h: "0 = sin recargo. Vacío = «a convenir»." } ] },
+    { k: "horarios", l: "Horarios (recargo por partido)", t: "list", sum: i => `${i.desde ? "desde " + i.desde + " · " : ""}${i.nombre || ""} · ${i.recargo == null ? "a convenir" : clp(i.recargo)}`, nuevo: { nombre: "", desde: "", recargo: 0 }, c: [
+      { k: "nombre", l: "Horario" }, { k: "desde", l: "Desde qué hora aplica", t: "time", h: "Si todos los horarios tienen hora, se elige solo según la hora del partido." },
+      { k: "recargo", l: "Recargo (CLP)", t: "number", h: "0 = sin recargo. Vacío = «a convenir»." } ] },
     { k: "descuentos", l: "Descuentos por cantidad", t: "list", sum: i => `Desde ${i.desde ?? "?"} partidos · ${i.porcentaje ?? "?"}%`, nuevo: { desde: 3, porcentaje: 10 }, c: [
       { k: "desde", l: "Desde cuántos partidos", t: "number", step: "1" }, { k: "porcentaje", l: "Porcentaje de descuento", t: "number", step: "1" } ] },
   ]},

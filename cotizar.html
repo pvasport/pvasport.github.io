@@ -57,6 +57,9 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 .ex.inc em{color:var(--ok)}
 .ex small{display:block;color:var(--muted);font-size:.75rem}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row .full{grid-column:1/-1}
+.field input[type=date],.field input[type=time]{min-height:48px;color-scheme:dark}
+.err1{color:#ff7b7b;font-size:.88rem;margin-top:8px;min-height:1.1em}
 @media(max-width:560px){.row{grid-template-columns:1fr}}
 .field label{display:block;font-size:.82rem;font-weight:600;margin-bottom:6px;color:var(--muted)}
 .field select,.field input{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--ink2)}
@@ -114,15 +117,19 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   <section class="step"><h2><i>1</i>Minutos por lado</h2><div class="durs" id="durs" role="radiogroup" aria-label="Minutos por lado"></div></section>
   <section class="step"><h2><i>2</i>Elige tu plan</h2><div class="plans" id="plans"></div></section>
   <section class="step"><h2><i>3</i>Agrega extras</h2><div class="extras" id="extras"></div></section>
-  <section class="step"><h2><i>4</i>Detalles del partido</h2>
+  <section class="step" id="paso4"><h2><i>4</i>Fecha y lugar del partido</h2>
     <div class="row">
+      <div class="field"><label for="fecha">Fecha</label><input id="fecha" type="date" required></div>
+      <div class="field"><label for="hora">Hora de inicio</label><input id="hora" type="time" step="300" required><div class="hint" id="hhint"></div></div>
+      <div class="field full"><label for="cancha">Cancha o dirección</label><input id="cancha" maxlength="120" placeholder="Ej: Estadio Sausalito, Viña del Mar" autocomplete="street-address"></div>
+      <div class="field"><label for="zona">Comuna o zona</label><select id="zona"></select></div>
+      <div class="field" id="f-horario"><label for="horario">Horario</label><select id="horario"></select></div>
       <div class="field"><label>Cantidad de partidos</label>
         <div class="stepper"><button type="button" id="menos" aria-label="Menos">−</button><output id="n">1</output><button type="button" id="mas" aria-label="Más">+</button></div>
-        <div class="hint" id="hint"></div></div>
-      <div class="field"><label for="zona">Lugar del partido</label><select id="zona"></select></div>
-      <div class="field"><label for="horario">Horario</label><select id="horario"></select></div>
+        <div class="hint" id="hint"></div><small class="note" id="nvarios" hidden>Indica la fecha del primer partido; coordinamos las demás contigo.</small></div>
     </div>
     <p class="note" id="nota"></p>
+    <p class="err1" id="err1" role="alert"></p>
   </section>
 </main>
 
@@ -145,18 +152,17 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
       <div class="field"><label for="nombre">Tu nombre</label><input id="nombre" autocomplete="name" required></div>
       <div class="field"><label for="equipo">Club o equipo</label><input id="equipo" autocomplete="organization"></div>
       <div class="field" id="f-tel"><label for="tel">Tu WhatsApp</label><input id="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="+56 9 1234 5678"></div>
-      <div class="field" id="f-email"><label for="email">Correo (para la confirmación)</label><input id="email" type="email" autocomplete="email"></div>
       <input id="web" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
       <div id="ts" class="ts hidden"></div>
       <div class="err" id="err"></div>
       <div class="acts">
-        <button class="btn" type="submit" id="go">Elegir fecha y hora</button>
+        <button class="btn" type="submit" id="go">Enviar y agendar</button>
         <button class="btn ghost" type="button" id="cerrar">Volver a la cotización</button>
       </div>
     </form>
     <div id="done" class="hidden">
       <p class="ok-msg" id="done-msg"></p>
-      <div class="acts"><a class="btn hidden" id="done-link" target="_blank" rel="noopener"></a><a class="btn ghost" href="./">Volver al sitio</a></div>
+      <div class="acts" id="done-acts"><a class="btn ghost" href="./">Volver al sitio</a></div>
     </div>
   </div>
 </div>
@@ -195,8 +201,24 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   const extras = (Q.extras || []).filter(e => e.nombre && num(e.valor) != null);
   const zonas = (Q.zonas || []).filter(z => z.nombre);
   const horarios = (Q.horarios || []).filter(h => h.nombre);
+  const hhmm = v => /^\d{2}:\d{2}$/.test(String(v || "")) ? String(v) : "";
+  // Si cada horario tiene su hora "desde", se elige solo según la hora del partido
+  const horarioAuto = horarios.length > 0 && horarios.every(x => hhmm(x.desde));
   const fill = (sel, arr) => { $(sel).innerHTML = arr.map((o, i) => `<option value="${i}">${esc(o.nombre)}${num(o.recargo) ? ` (+${$$(o.recargo)})` : num(o.recargo) == null ? " (a convenir)" : ""}</option>`).join(""); if (!arr.length) $(sel).closest(".field").classList.add("hidden"); };
   fill("#zona", zonas); fill("#horario", horarios);
+  if (horarioAuto) $("#f-horario").classList.add("hidden");
+  const horarioIdx = () => {
+    if (!horarioAuto) return +$("#horario").value;
+    const hv = hhmm($("#hora").value) || "12:00";
+    let best = -1; horarios.forEach((x, i) => { if (x.desde <= hv && (best < 0 || x.desde >= horarios[best].desde)) best = i; });
+    return best < 0 ? 0 : best;
+  };
+  // Fecha mínima (anticipación) y rango de horas permitido
+  const hoyISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+  const minFecha = hoyISO(new Date(Date.now() + (num(Q.anticipacionDias) ?? 1) * 864e5));
+  $("#fecha").min = minFecha;
+  if (hhmm(Q.horaDesde)) $("#hora").min = Q.horaDesde;
+  if (hhmm(Q.horaHasta)) $("#hora").max = Q.horaHasta;
   const descs = (Q.descuentos || []).filter(d => num(d.desde) && num(d.porcentaje)).sort((a, b) => a.desde - b.desde);
 
   let n = 1;
@@ -214,7 +236,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   }
 
   function calc() {
-    const p = plan(), du = dur(), z = zonas[+$("#zona").value], h = horarios[+$("#horario").value];
+    const p = plan(), du = dur(), z = zonas[+$("#zona").value], h = horarios[horarioIdx()];
     const sel = [...document.querySelectorAll("#extras input:checked:not(:disabled)")].map(i => extras[+i.value]);
     const L = [[`Partido de ${du.minutos} min por lado × ${n}`, du.valor * n]];
     if (p.adicional) L.push([`Plan ${p.nombre} × ${n}`, p.adicional * n]);
@@ -237,6 +259,8 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     planes.forEach((pl, i) => { $(`[data-pv="${i}"]`).innerHTML = pl.adicional ? `+${$$(pl.adicional)} <small style="display:inline;margin:0">sobre la base · total ${$$(r.du.valor + pl.adicional)}</small>` : `${$$(r.du.valor)} <small style="display:inline;margin:0">precio base</small>`; });
     $("#menos").disabled = n <= 1;
     const next = descs.find(x => n < x.desde);
+    $("#hhint").textContent = horarioAuto && num(r.h?.recargo) ? `${r.h.nombre}: +${$$(r.h.recargo)}` : "";
+    $("#nvarios").hidden = n < 2;
     $("#hint").textContent = r.d ? `✓ ${r.d.porcentaje}% de descuento aplicado` : next ? `Desde ${next.desde} partidos: ${next.porcentaje}% de descuento` : "";
     $("#tlabel").textContent = r.convenir ? "Total estimado + traslado a convenir" : `Total${n > 1 ? ` por ${n} partidos` : ""}`;
     $("#tval").textContent = $$(r.total);
@@ -255,7 +279,9 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     if (document.querySelector("input[name=plan]:checked").disabled) { const f = radios.find(r => !r.disabled); if (f) { f.checked = true; drawExtras(); } }
   }
   $("#durs").onchange = () => { limitar(); render(); };
-  $("#zona").onchange = $("#horario").onchange = render;
+  $("#zona").onchange = $("#horario").onchange = $("#hora").onchange = render;
+  $("#hora").oninput = render;
+  ["#fecha", "#hora", "#cancha"].forEach(s => $(s).addEventListener("input", () => $("#err1").textContent = ""));
   $("#menos").onclick = () => { if (n > 1) { n--; render(); } };
   $("#mas").onclick = () => { if (n < 50) { n++; render(); } };
   limitar(); drawExtras(); render();
@@ -263,11 +289,9 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 
   // ---- Aceptar y agendar ----
   const https = v => /^https:\/\//i.test(String(v || "").trim()) ? String(v).trim() : "";
-  const calLink = https(Q.calcom), aviso = https(Q.avisos);
-  let codigo = "", resumen = "";
-  if (!calLink) { $("#f-email").classList.add("hidden"); $("#go").textContent = aviso ? "Enviar y agendar" : "Agendar por WhatsApp"; if (!aviso) $("#go").classList.add("wa"); }
-  if (!aviso) $("#f-tel").classList.add("hidden");
-  $("#tel").previousElementSibling.textContent = calLink ? "Tu WhatsApp (opcional)" : "Tu WhatsApp";
+  const aviso = https(Q.avisos);
+  let codigo = "", resumen = "", evento = null;
+  if (!aviso) { $("#f-tel").classList.add("hidden"); $("#go").textContent = "Agendar por WhatsApp"; $("#go").classList.add("wa"); }
   // Verificación anti-robots (Cloudflare Turnstile): solo si hay clave pública configurada
   const tsKey = aviso && /^[\w-]{10,}$/.test(String(Q.turnstile || "").trim()) ? String(Q.turnstile).trim() : "";
   let tsToken = "", tsId = null, abierto = 0;
@@ -288,24 +312,58 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     else turnstile.reset(tsId);
   }
   const telCl = v => { let d = String(v).replace(/\D/g, ""); if (d.length === 9 && d[0] === "9") d = "56" + d; return d; };
-  const listo = (msg, link, texto) => {
+  const listo = (msg, links = []) => {
     $("#form").classList.add("hidden"); $("#done").classList.remove("hidden");
     $("#done-msg").textContent = msg; $("#sh-t").textContent = "¡Listo!";
-    const a = $("#done-link"); if (link) { a.href = link; a.textContent = texto; a.classList.remove("hidden"); } else a.classList.add("hidden");
+    $("#done-acts").querySelectorAll("[data-x]").forEach(a => a.remove());
+    links.reverse().forEach(l => {
+      const a = Object.assign(document.createElement("a"), { className: "btn " + (l.cls || ""), href: l.href, textContent: l.texto });
+      a.dataset.x = 1; if (l.descarga) a.download = l.descarga; else { a.target = "_blank"; a.rel = "noopener"; }
+      $("#done-acts").prepend(a);
+    });
+  };
+  // Recordatorio de calendario: Google Calendar y archivo .ics (iPhone, Outlook, Android)
+  const p2 = v => String(v).padStart(2, "0");
+  const local = d => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+  const utc = d => d.toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const gcal = ev => "https://calendar.google.com/calendar/render?" + new URLSearchParams({ action: "TEMPLATE", text: ev.titulo,
+    dates: `${local(ev.ini)}/${local(ev.fin)}`, details: ev.detalle, location: ev.lugar, ctz: "America/Santiago" });
+  const ics = ev => {
+    const e = s => String(s).replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+    const txt = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//PVA SPORT//Cotizador//ES", "METHOD:PUBLISH", "BEGIN:VEVENT",
+      `UID:${ev.codigo}@pvasport.github.io`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${utc(ev.ini)}`, `DTEND:${utc(ev.fin)}`,
+      `SUMMARY:${e(ev.titulo)}`, `LOCATION:${e(ev.lugar)}`, `DESCRIPTION:${e(ev.detalle)}`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e(ev.titulo)}`, "TRIGGER:-P1D", "END:VALARM",
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e(ev.titulo)}`, "TRIGGER:-PT2H", "END:VALARM",
+      "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+    return URL.createObjectURL(new Blob([txt], { type: "text/calendar;charset=utf-8" }));
   };
 
   $("#aceptar").onclick = () => {
+    const falta = (s, m) => { $("#err1").textContent = m; $(s).scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $(s).focus(), 300); };
+    const fecha = $("#fecha").value, hora = hhmm($("#hora").value), cancha = $("#cancha").value.trim();
+    if (!fecha) return falta("#fecha", "Elige la fecha del partido.");
+    if (fecha < minFecha) return falta("#fecha", `La fecha más próxima disponible es ${new Date(minFecha + "T12:00").toLocaleDateString("es-CL")}.`);
+    if (!hora) return falta("#hora", "Elige la hora de inicio.");
+    if ((hhmm(Q.horaDesde) && hora < Q.horaDesde) || (hhmm(Q.horaHasta) && hora > Q.horaHasta)) return falta("#hora", `Transmitimos entre las ${Q.horaDesde || "00:00"} y las ${Q.horaHasta || "23:59"} hrs.`);
+    if (!cancha) return falta("#cancha", "Escribe la cancha o la dirección del partido.");
     const r = calc(), f = new Date();
+    const ini = new Date(`${fecha}T${hora}`), dura = r.du.minutos * 2 + 15;
+    const fechaTxt = ini.toLocaleDateString("es-CL", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     codigo = `PVA-${String(f.getFullYear()).slice(2)}${String(f.getMonth() + 1).padStart(2, "0")}${String(f.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const vence = new Date(f.getTime() + (num(Q.validezDias) || 7) * 864e5).toLocaleDateString("es-CL");
     resumen = [
+      `Fecha: ${fechaTxt} · ${hora} hrs${n > 1 ? " (primer partido)" : ""}`,
+      `Cancha: ${cancha}`,
       `Plan ${r.p.nombre} · ${r.du.minutos} min por lado · ${n} partido${n > 1 ? "s" : ""}`,
       r.sel.length ? `Extras: ${r.sel.map(e => e.nombre).join(", ")}` : "",
-      r.z ? `Lugar: ${r.z.nombre}` : "", r.h ? `Horario: ${r.h.nombre}` : "",
+      r.z ? `Zona: ${r.z.nombre}` : "", r.h ? `Horario: ${r.h.nombre}` : "",
       r.desc ? `Descuento: ${r.d.porcentaje}%` : "",
       `Total: ${$$(r.total)}${r.convenir ? " + traslado a convenir" : ""}`,
       `Válido hasta: ${vence}`,
     ].filter(Boolean).join("\n");
+    evento = { codigo, fecha, hora, cancha, dura, ini, fin: new Date(ini.getTime() + dura * 6e4), lugar: cancha,
+      titulo: `PVA SPORT · Transmisión ${r.du.minutos}' por lado`, detalle: `Cotización ${codigo}\n${resumen}` };
     $("#code").textContent = "Cotización " + codigo;
     $("#sum").textContent = resumen;
     $("#err").textContent = "";
@@ -321,27 +379,19 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 
   $("#form").onsubmit = async e => {
     e.preventDefault();
-    const nombre = $("#nombre").value.trim(), equipo = $("#equipo").value.trim(), email = $("#email").value.trim(), tel = telCl($("#tel").value);
+    const nombre = $("#nombre").value.trim(), equipo = $("#equipo").value.trim(), tel = telCl($("#tel").value);
     if (!nombre) { $("#err").textContent = "Escribe tu nombre."; return $("#nombre").focus(); }
-    if (aviso && !calLink && tel.length < 9) { $("#err").textContent = "Escribe tu WhatsApp para coordinar la fecha."; return $("#tel").focus(); }
-    if (aviso && $("#tel").value.trim() && tel.length < 9) { $("#err").textContent = "Revisa el número de WhatsApp."; return $("#tel").focus(); }
-    if (calLink && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("#err").textContent = "Revisa el correo."; return $("#email").focus(); }
+    if (aviso && tel.length < 9) { $("#err").textContent = "Escribe tu WhatsApp para confirmarte el partido."; return $("#tel").focus(); }
     if (tsKey && !tsToken) { $("#err").textContent = "Espera a que termine la verificación «no soy un robot»."; return; }
     $("#err").textContent = "";
     const notas = `Cotización ${codigo}\n${equipo ? "Equipo: " + equipo + "\n" : ""}${resumen}`;
+    evento.titulo = `PVA SPORT · ${equipo || nombre}`;
     const waLink = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
     // Aviso automático por WhatsApp al dueño (vía Cloudflare Worker)
     const enviar = () => fetch(aviso, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ codigo, nombre, equipo, email, tel, resumen, web: $("#web").value, t: Date.now() - abierto, turnstile: tsToken, agenda: calLink ? "El cliente está eligiendo fecha en Cal.com" : "Contactar al cliente para agendar" }) });
-    if (calLink) {
-      const u = new URL(calLink);
-      u.searchParams.set("name", nombre);
-      if (email) u.searchParams.set("email", email);
-      u.searchParams.set("notes", notas + (tel ? `\nWhatsApp: +${tel}` : ""));
-      window.open(u.toString(), "_blank", "noopener");   // se abre de inmediato para que el navegador no lo bloquee
-      if (aviso) enviar().catch(() => {});
-      return listo(`Se abrió el calendario para que elijas fecha y hora. Al reservar te llegará la confirmación por correo. Tu código es ${codigo}.`, u.toString(), "Abrir el calendario de nuevo");
-    }
+      body: JSON.stringify({ codigo, nombre, equipo, tel, resumen, fecha: evento.fecha, hora: evento.hora, cancha: evento.cancha, duracion: evento.dura,
+        web: $("#web").value, t: Date.now() - abierto, turnstile: tsToken, agenda: "Confirma la fecha con el cliente" }) });
+    const recordatorio = [{ href: gcal(evento), texto: "📅 Agregar a Google Calendar" }, { href: ics(evento), texto: "🔔 Descargar recordatorio (iPhone/otros)", cls: "ghost", descarga: `partido-${codigo}.ics` }];
     if (aviso) {
       $("#go").disabled = true; $("#go").textContent = "Enviando…";
       try {
@@ -354,15 +404,15 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
           return;
         }
         if (!r.ok) throw 0;
-        return listo(`Recibimos tu cotización ${codigo}. Te escribiremos al +${tel} para confirmar la fecha y hora de tu partido.`);
+        return listo(`Recibimos tu solicitud ${codigo} para el ${$("#sum").textContent.split("\n")[0].replace("Fecha: ", "")}. Te escribiremos al +${tel} para confirmar. Agrega el partido a tu calendario para recibir el recordatorio:`, recordatorio);
       } catch {
         $("#go").disabled = false; $("#go").textContent = "Enviar y agendar";
         $("#err").textContent = "No pudimos enviar tu solicitud. Puedes enviarla por WhatsApp:";
-        return listo(`No pudimos enviar tu solicitud automáticamente. Toca el botón para enviarla por WhatsApp; ya va con tu cotización ${codigo}.`, waLink, "Enviar por WhatsApp");
+        return listo(`No pudimos enviar tu solicitud automáticamente. Toca el botón para enviarla por WhatsApp; ya va con tu cotización ${codigo}, la fecha y la cancha.`, [{ href: waLink, texto: "Enviar por WhatsApp", cls: "wa" }, ...recordatorio]);
       }
     }
     window.open(waLink, "_blank", "noopener");
-    cerrar();
+    listo(`Se abrió WhatsApp con tu solicitud ${codigo}. Envía el mensaje para confirmar tu partido y agrégalo a tu calendario:`, recordatorio);
   };
   document.body.classList.add("ready");
 })();
