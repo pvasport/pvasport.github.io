@@ -36,6 +36,18 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 .opt b{display:block;font-size:1.05rem}
 .opt .v{font-weight:800;color:var(--red-hi);margin-top:2px}
 .opt small{display:block;color:var(--muted);font-size:.8rem;margin-top:6px;line-height:1.35}
+.durs{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:8px}
+.dur{position:relative;cursor:pointer;text-align:center;background:var(--ink2);border:1.5px solid var(--line);border-radius:12px;padding:12px 6px}
+.dur input{position:absolute;opacity:0;pointer-events:none}
+.dur:has(input:checked){border-color:var(--red-hi);background:linear-gradient(135deg,rgba(160,1,1,.3),var(--ink2) 80%)}
+.dur:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+.dur b{display:block;font-size:1.5rem;font-weight:900;line-height:1}
+.dur span{display:block;font-size:.72rem;color:var(--muted);margin-top:2px}
+.dur em{display:block;font-style:normal;font-weight:700;font-size:.85rem;margin-top:6px;color:var(--red-hi)}
+.dur i{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:1px;text-transform:uppercase;background:#f5c542;color:#1a1400;padding:2px 6px;border-radius:4px;white-space:nowrap}
+.opt.off{opacity:.4;cursor:not-allowed}
+.opt .na{display:none;color:#f5c542;font-size:.75rem;margin-top:6px;font-weight:600}
+.opt.off .na{display:block}
 .extras{display:flex;flex-direction:column;gap:8px}
 .ex{display:flex;align-items:center;gap:12px;background:var(--ink2);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
 .ex input{width:20px;height:20px;accent-color:var(--red);flex:none}
@@ -97,9 +109,10 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   <h1><span id="titulo">Cotiza tu transmisión</span><span class="sq"></span></h1>
   <p class="intro" id="texto"></p>
 
-  <section class="step"><h2><i>1</i>Elige tu plan</h2><div class="plans" id="plans"></div></section>
-  <section class="step"><h2><i>2</i>Agrega extras</h2><div class="extras" id="extras"></div></section>
-  <section class="step"><h2><i>3</i>Detalles del partido</h2>
+  <section class="step"><h2><i>1</i>Minutos por lado</h2><div class="durs" id="durs" role="radiogroup" aria-label="Minutos por lado"></div></section>
+  <section class="step"><h2><i>2</i>Elige tu plan</h2><div class="plans" id="plans"></div></section>
+  <section class="step"><h2><i>3</i>Agrega extras</h2><div class="extras" id="extras"></div></section>
+  <section class="step"><h2><i>4</i>Detalles del partido</h2>
     <div class="row">
       <div class="field"><label>Cantidad de partidos</label>
         <div class="stepper"><button type="button" id="menos" aria-label="Menos">−</button><output id="n">1</output><button type="button" id="mas" aria-label="Más">+</button></div>
@@ -152,8 +165,9 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   const wa = t => `https://wa.me/${tel}?text=${encodeURIComponent(t)}`;
   const preview = new URLSearchParams(location.search).get("vista") === "previa";
 
-  const planes = (Q.planes || []).filter(p => p.nombre && num(p.valor) != null);
-  if ((!Q.mostrar && !preview) || !planes.length) {
+  const planes = (Q.planes || []).filter(p => p.nombre).map(p => ({ ...p, adicional: num(p.adicional) || 0 }));
+  const durs = (Q.duraciones || []).filter(d => num(d.minutos) && num(d.valor) != null).sort((a, b) => a.minutos - b.minutos);
+  if ((!Q.mostrar && !preview) || !planes.length || !durs.length) {
     $("#main").innerHTML = `<div class="closed"><h1>Cotiza tu transmisión<span class="sq"></span></h1><p>Escríbenos y te enviamos el valor para tu partido.</p><a class="btn wa" href="${esc(wa(G.mensajeWhatsapp || "Hola PVA SPORT, quiero cotizar una transmisión"))}" target="_blank" rel="noopener">Cotizar por WhatsApp</a></div>`;
     document.body.classList.add("ready"); return;
   }
@@ -165,7 +179,10 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   // ---- Opciones ----
   const pedido = (new URLSearchParams(location.search).get("plan") || "").toLowerCase();
   const ini = Math.max(0, planes.findIndex(p => p.nombre.toLowerCase() === pedido));
-  $("#plans").innerHTML = planes.map((p, i) => `<label class="opt"><input type="radio" name="plan" value="${i}"${i === ini ? " checked" : ""}><b>${esc(p.nombre)}</b><div class="v">${$$(p.valor)} <small style="display:inline;margin:0">por partido</small></div>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ""}</label>`).join("");
+  const soloDe = d => (d.soloPlanes || []).map(s => String(s).trim().toLowerCase()).filter(Boolean);
+  const dIni = Math.max(0, durs.findIndex(d => !soloDe(d).length));
+  $("#durs").innerHTML = durs.map((d, i) => `<label class="dur"><input type="radio" name="dur" value="${i}"${i === dIni ? " checked" : ""}>${d.etiqueta ? `<i>${esc(d.etiqueta)}</i>` : ""}<b>${esc(d.minutos)}</b><span>min por lado</span><em>${$$(d.valor)}</em></label>`).join("");
+  $("#plans").innerHTML = planes.map((p, i) => `<label class="opt"><input type="radio" name="plan" value="${i}"${i === ini ? " checked" : ""}><b>${esc(p.nombre)}</b><div class="v" data-pv="${i}"></div>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ""}<div class="na">No disponible para esta duración</div></label>`).join("");
   const extras = (Q.extras || []).filter(e => e.nombre && num(e.valor) != null);
   const zonas = (Q.zonas || []).filter(z => z.nombre);
   const horarios = (Q.horarios || []).filter(h => h.nombre);
@@ -175,6 +192,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 
   let n = 1;
   const plan = () => planes[+document.querySelector("input[name=plan]:checked").value];
+  const dur = () => durs[+document.querySelector("input[name=dur]:checked").value];
   const incluido = (e, p) => (e.incluidoEn || []).some(x => String(x).trim().toLowerCase() === p.nombre.toLowerCase());
 
   function drawExtras() {
@@ -187,25 +205,27 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   }
 
   function calc() {
-    const p = plan(), z = zonas[+$("#zona").value], h = horarios[+$("#horario").value];
+    const p = plan(), du = dur(), z = zonas[+$("#zona").value], h = horarios[+$("#horario").value];
     const sel = [...document.querySelectorAll("#extras input:checked:not(:disabled)")].map(i => extras[+i.value]);
-    const L = [[`Plan ${p.nombre} × ${n}`, p.valor * n]];
+    const L = [[`Partido de ${du.minutos} min por lado × ${n}`, du.valor * n]];
+    if (p.adicional) L.push([`Plan ${p.nombre} × ${n}`, p.adicional * n]);
     let porPartido = 0, fijo = 0;
     sel.forEach(e => { if (e.tipo === "fijo") { fijo += +e.valor; L.push([e.nombre, +e.valor]); } else { porPartido += +e.valor; L.push([`${e.nombre} × ${n}`, e.valor * n]); } });
     const zr = num(z?.recargo), hr = num(h?.recargo);
     if (zr) L.push([`Traslado: ${z.nombre} × ${n}`, zr * n]);
     if (hr) L.push([`${h.nombre} × ${n}`, hr * n]);
-    const sub = (p.valor + porPartido + (zr || 0) + (hr || 0)) * n + fijo;
+    const sub = (du.valor + p.adicional + porPartido + (zr || 0) + (hr || 0)) * n + fijo;
     const d = [...descs].reverse().find(x => n >= x.desde);
     const desc = d ? Math.round(sub * d.porcentaje / 100 / 100) * 100 : 0;
     const total = sub - desc;
     const convenir = (z && zr == null) || (h && hr == null);
-    return { p, z, h, sel, L, sub, d, desc, total, convenir };
+    return { p, du, z, h, sel, L, sub, d, desc, total, convenir };
   }
 
   function render() {
     const r = calc();
     $("#n").textContent = n;
+    planes.forEach((pl, i) => { $(`[data-pv="${i}"]`).innerHTML = pl.adicional ? `+${$$(pl.adicional)} <small style="display:inline;margin:0">sobre la base · total ${$$(r.du.valor + pl.adicional)}</small>` : `${$$(r.du.valor)} <small style="display:inline;margin:0">precio base</small>`; });
     $("#menos").disabled = n <= 1;
     const next = descs.find(x => n < x.desde);
     $("#hint").textContent = r.d ? `✓ ${r.d.porcentaje}% de descuento aplicado` : next ? `Desde ${next.desde} partidos: ${next.porcentaje}% de descuento` : "";
@@ -219,10 +239,17 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 
   document.querySelectorAll("input[name=plan]").forEach(i => i.onchange = () => { drawExtras(); render(); });
   $("#extras").onchange = render;
+  // Duraciones limitadas a ciertos planes (ej. infantiles solo Básico)
+  function limitar() {
+    const ok = soloDe(dur()), radios = [...document.querySelectorAll("input[name=plan]")];
+    radios.forEach((r, i) => { const off = ok.length > 0 && !ok.includes(planes[i].nombre.toLowerCase()); r.disabled = off; r.closest(".opt").classList.toggle("off", off); });
+    if (document.querySelector("input[name=plan]:checked").disabled) { const f = radios.find(r => !r.disabled); if (f) { f.checked = true; drawExtras(); } }
+  }
+  $("#durs").onchange = () => { limitar(); render(); };
   $("#zona").onchange = $("#horario").onchange = render;
   $("#menos").onclick = () => { if (n > 1) { n--; render(); } };
   $("#mas").onclick = () => { if (n < 50) { n++; render(); } };
-  drawExtras(); render();
+  limitar(); drawExtras(); render();
   $("#total").classList.remove("hidden");
 
   // ---- Aceptar y agendar ----
@@ -235,7 +262,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     codigo = `PVA-${String(f.getFullYear()).slice(2)}${String(f.getMonth() + 1).padStart(2, "0")}${String(f.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
     const vence = new Date(f.getTime() + (num(Q.validezDias) || 7) * 864e5).toLocaleDateString("es-CL");
     resumen = [
-      `Plan ${r.p.nombre} · ${n} partido${n > 1 ? "s" : ""}`,
+      `Plan ${r.p.nombre} · ${r.du.minutos} min por lado · ${n} partido${n > 1 ? "s" : ""}`,
       r.sel.length ? `Extras: ${r.sel.map(e => e.nombre).join(", ")}` : "",
       r.z ? `Lugar: ${r.z.nombre}` : "", r.h ? `Horario: ${r.h.nombre}` : "",
       r.desc ? `Descuento: ${r.d.porcentaje}%` : "",

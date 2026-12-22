@@ -191,9 +191,13 @@ const SCHEMA = [
     { k: "validezDias", l: "Días de validez de la cotización", t: "number", step: "1" },
     { k: "nota", l: "Nota bajo las opciones", t: "area" },
     { g: "Precios" },
-    { k: "planes", l: "Planes (valor por partido)", t: "list", sum: i => `${i.nombre || ""} · ${clp(i.valor)}`, nuevo: { nombre: "", valor: null, detalle: "" }, c: [
+    { k: "duraciones", l: "Precio base según minutos por lado", t: "list", sum: i => `${i.minutos ?? "?"} min por lado · ${clp(i.valor)}${i.etiqueta ? " · " + i.etiqueta : ""}`, nuevo: { minutos: null, valor: null, etiqueta: "", soloPlanes: [] }, c: [
+      { k: "minutos", l: "Minutos por lado", t: "number", step: "1" }, { k: "valor", l: "Precio base (CLP)", t: "number" },
+      { k: "etiqueta", l: "Etiqueta (opcional)", h: "Ej: Infantil. Aparece sobre la opción." },
+      { k: "soloPlanes", l: "Disponible solo en estos planes (opcional)", t: "lines", h: "Un plan por línea, con el nombre exacto. Vacío = todos los planes. Ej: Básico" } ] },
+    { k: "planes", l: "Planes (se suman al precio base)", t: "list", sum: i => `${i.nombre || ""} · ${i.adicional ? "+" + clp(i.adicional) : "precio base"}`, nuevo: { nombre: "", adicional: 0, detalle: "" }, c: [
       { k: "nombre", l: "Nombre del plan", h: "Usa el mismo nombre que en la pestaña Planes para que su botón abra el cotizador con este plan elegido." },
-      { k: "valor", l: "Valor por partido (CLP)", t: "number" }, { k: "detalle", l: "Qué incluye (resumen)", t: "area" } ] },
+      { k: "adicional", l: "Monto que suma sobre el precio base (CLP)", t: "number", h: "0 = solo el precio base de los minutos." }, { k: "detalle", l: "Qué incluye (resumen)", t: "area" } ] },
     { k: "extras", l: "Extras", t: "list", sum: i => `${i.nombre || ""} · ${clp(i.valor)}${i.tipo === "fijo" ? " (único)" : ""}`, nuevo: { nombre: "", valor: null, tipo: "partido", incluidoEn: [] }, c: [
       { k: "nombre", l: "Nombre del extra" }, { k: "valor", l: "Valor (CLP)", t: "number" },
       { k: "tipo", l: "Se cobra", t: "select", o: [["partido", "Por cada partido"], ["fijo", "Una sola vez"]] },
@@ -279,6 +283,7 @@ async function save() {
     // Limpieza: elimina líneas vacías en listas de texto
     data.planes?.items?.forEach(p => p.incluye = (p.incluye || []).map(s => s.trim()).filter(Boolean));
     data.cotizador?.extras?.forEach(e => e.incluidoEn = (e.incluidoEn || []).map(s => s.trim()).filter(Boolean));
+    data.cotizador?.duraciones?.forEach(d => d.soloPlanes = (d.soloPlanes || []).map(s => s.trim()).filter(Boolean));
     const content = toB64(new TextEncoder().encode(JSON.stringify(data, null, 2) + "\n"));
     const r = await gh(`/contents/${FILE}`, { method: "PUT", body: JSON.stringify({ message: "Panel: actualiza contenido del sitio", content, sha, branch: BRANCH }) });
     sha = r.content.sha; setDirty(false);
