@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cotiza tu transmisión · PVA SPORT</title>
+<meta name="description" content="Cotiza en línea la transmisión de tu partido y agenda la fecha con PVA SPORT.">
+<meta property="og:title" content="Cotiza tu transmisión · PVA SPORT">
+<meta property="og:image" content="img/logo-completo.png">
+<meta name="theme-color" content="#0e0e10">
+<link rel="icon" href="img/favicon.png">
+<style>
+:root{--ink:#0e0e10;--ink2:#18181b;--ink3:#222226;--line:#2c2c31;--txt:#f3f1ee;--muted:#a19c97;--red:#a00101;--red-hi:#d4161c;--red-dk:#7a0000;--ok:#2fb565}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--txt);background:radial-gradient(600px 380px at 85% -80px,rgba(160,1,1,.45),transparent 70%),var(--ink);min-height:100vh;opacity:0;transition:opacity .25s}
+body.ready{opacity:1}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+.hidden{display:none!important}
+header{display:flex;align-items:center;justify-content:space-between;max-width:760px;margin:0 auto;padding:14px 18px}
+header img{height:40px;width:auto}
+header a.back{font-size:.88rem;color:var(--muted);text-decoration:none}
+main{max-width:760px;margin:0 auto;padding:6px 18px 170px}
+h1{font-size:clamp(1.7rem,6vw,2.4rem);font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.5px;line-height:1.05}
+h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-left:.08em}
+.intro{color:var(--muted);margin:10px 0 22px}
+.preview{background:#3a2a00;border:1px solid #6b5200;color:#ffd970;padding:10px 14px;border-radius:10px;font-size:.88rem;margin-bottom:16px}
+.step{margin-bottom:26px}
+.step h2{font-size:.78rem;letter-spacing:2.5px;text-transform:uppercase;color:var(--red-hi);font-weight:800;margin-bottom:10px;display:flex;gap:8px;align-items:center}
+.step h2 i{font-style:normal;width:22px;height:22px;border-radius:5px;background:var(--red);color:#fff;display:grid;place-items:center;font-size:.75rem;letter-spacing:0}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opt{position:relative;display:block;cursor:pointer;background:var(--ink2);border:1.5px solid var(--line);border-radius:12px;padding:14px 16px;transition:border-color .15s,background .15s}
+.opt input{position:absolute;opacity:0;pointer-events:none}
+.opt:has(input:checked){border-color:var(--red-hi);background:linear-gradient(135deg,rgba(160,1,1,.22),var(--ink2) 70%)}
+.opt:has(input:focus-visible){outline:2px solid #fff;outline-offset:2px}
+.opt b{display:block;font-size:1.05rem}
+.opt .v{font-weight:800;color:var(--red-hi);margin-top:2px}
+.opt small{display:block;color:var(--muted);font-size:.8rem;margin-top:6px;line-height:1.35}
+.extras{display:flex;flex-direction:column;gap:8px}
+.ex{display:flex;align-items:center;gap:12px;background:var(--ink2);border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
+.ex input{width:20px;height:20px;accent-color:var(--red);flex:none}
+.ex span{flex:1}
+.ex em{font-style:normal;font-weight:700;white-space:nowrap;font-size:.92rem}
+.ex.inc{opacity:.75;cursor:default}
+.ex.inc em{color:var(--ok)}
+.ex small{display:block;color:var(--muted);font-size:.75rem}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.field label{display:block;font-size:.82rem;font-weight:600;margin-bottom:6px;color:var(--muted)}
+.field select,.field input{width:100%;padding:12px 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--ink2)}
+.field select:focus,.field input:focus{outline:none;border-color:var(--txt)}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--line);border-radius:10px;background:var(--ink2);overflow:hidden}
+.stepper button{width:48px;height:46px;border:0;background:var(--ink3);font-size:1.3rem;cursor:pointer}
+.stepper output{flex:1;text-align:center;font-weight:800;font-size:1.1rem}
+.hint{color:var(--ok);font-size:.8rem;margin-top:6px;min-height:1em}
+.note{color:var(--muted);font-size:.8rem;margin-top:4px}
+/* Barra de total */
+.total{position:fixed;left:0;right:0;bottom:0;z-index:10;background:rgba(14,14,16,.96);backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:12px 18px calc(12px + env(safe-area-inset-bottom))}
+.total .in{max-width:760px;margin:0 auto}
+.total .top{display:flex;align-items:center;gap:14px}
+.total .amt{flex:1}
+.total .amt small{display:block;color:var(--muted);font-size:.75rem}
+.total .amt b{font-size:1.6rem;font-weight:900;letter-spacing:-.5px}
+.total .amt s{color:var(--muted);font-size:.9rem;margin-left:6px}
+.btn{border:0;border-radius:10px;padding:14px 18px;font-weight:800;cursor:pointer;background:var(--red);color:#fff;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{background:var(--red-dk)}
+.btn.ghost{background:transparent;border:1.5px solid var(--line)}
+.btn.wa{background:#25d366}
+.det{margin-top:8px;font-size:.8rem;color:var(--muted)}
+.det summary{cursor:pointer;color:var(--txt)}
+.det table{width:100%;border-collapse:collapse;margin-top:6px}
+.det td{padding:3px 0}.det td:last-child{text-align:right;white-space:nowrap}
+.det tr.d td{color:var(--ok)}
+/* Paso final */
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet .card{background:var(--ink2);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:560px;padding:22px 18px calc(22px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+@media(min-width:620px){.sheet{align-items:center}.sheet .card{border-radius:18px}}
+.sheet h3{font-size:1.3rem;font-weight:900;font-style:italic;text-transform:uppercase}
+.sheet .code{display:inline-block;margin:8px 0 14px;font-family:ui-monospace,monospace;background:var(--ink3);border-radius:6px;padding:4px 10px;font-size:.9rem}
+.sheet .sum{background:var(--ink);border-radius:10px;padding:12px 14px;font-size:.88rem;margin-bottom:16px;white-space:pre-line;color:#d9d5d0}
+.sheet .field{margin-bottom:12px}
+.sheet .acts{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.sheet .err{color:#ff7b7b;font-size:.85rem;min-height:1.1em}
+.closed{text-align:center;padding:60px 0}
+.closed p{color:var(--muted);margin:12px 0 22px}
+</style>
+<noscript><style>body{opacity:1}</style></noscript>
+</head>
+<body>
+<header>
+  <a href="./"><img src="img/logo-blanco.png" alt="PVA Sport" width="600" height="332"></a>
+  <a class="back" href="./">← Volver al sitio</a>
+</header>
+
+<main id="main">
+  <div class="preview hidden" id="preview">Vista previa: el cotizador aún no está publicado. Actívalo en el panel (pestaña Cotizador) cuando tus precios estén listos.</div>
+  <h1><span id="titulo">Cotiza tu transmisión</span><span class="sq"></span></h1>
+  <p class="intro" id="texto"></p>
+
+  <section class="step"><h2><i>1</i>Elige tu plan</h2><div class="plans" id="plans"></div></section>
+  <section class="step"><h2><i>2</i>Agrega extras</h2><div class="extras" id="extras"></div></section>
+  <section class="step"><h2><i>3</i>Detalles del partido</h2>
+    <div class="row">
+      <div class="field"><label>Cantidad de partidos</label>
+        <div class="stepper"><button type="button" id="menos" aria-label="Menos">−</button><output id="n">1</output><button type="button" id="mas" aria-label="Más">+</button></div>
+        <div class="hint" id="hint"></div></div>
+      <div class="field"><label for="zona">Lugar del partido</label><select id="zona"></select></div>
+      <div class="field"><label for="horario">Horario</label><select id="horario"></select></div>
+    </div>
+    <p class="note" id="nota"></p>
+  </section>
+</main>
+
+<div class="total hidden" id="total">
+  <div class="in">
+    <div class="top">
+      <div class="amt"><small id="tlabel">Total estimado</small><b id="tval">$0</b><s id="tsin"></s></div>
+      <button class="btn" id="aceptar" type="button">Acepto, agendar</button>
+    </div>
+    <details class="det"><summary>Ver detalle</summary><table id="detalle"></table></details>
+  </div>
+</div>
+
+<div class="sheet hidden" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t">
+  <div class="card">
+    <h3 id="sh-t">Agenda tu partido</h3>
+    <div class="code" id="code"></div>
+    <div class="sum" id="sum"></div>
+    <form id="form" novalidate>
+      <div class="field"><label for="nombre">Tu nombre</label><input id="nombre" autocomplete="name" required></div>
+      <div class="field"><label for="equipo">Club o equipo</label><input id="equipo" autocomplete="organization"></div>
+      <div class="field" id="f-email"><label for="email">Correo (para la confirmación)</label><input id="email" type="email" autocomplete="email"></div>
+      <div class="err" id="err"></div>
+      <div class="acts">
+        <button class="btn" type="submit" id="go">Elegir fecha y hora</button>
+        <button class="btn ghost" type="button" id="cerrar">Volver a la cotización</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+(async () => {
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+  const $$ = n => new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 }).format(n);
+  let C = {};
+  try { const r = await fetch("config.json", { cache: "no-cache" }); if (r.ok) C = await r.json(); } catch {}
+  const G = C.general || {}, Q = C.cotizador || {};
+  const tel = String(G.whatsapp || "").replace(/\D/g, "");
+  const wa = t => `https://wa.me/${tel}?text=${encodeURIComponent(t)}`;
+  const preview = new URLSearchParams(location.search).get("vista") === "previa";
+
+  const planes = (Q.planes || []).filter(p => p.nombre && num(p.valor) != null);
+  if ((!Q.mostrar && !preview) || !planes.length) {
+    $("#main").innerHTML = `<div class="closed"><h1>Cotiza tu transmisión<span class="sq"></span></h1><p>Escríbenos y te enviamos el valor para tu partido.</p><a class="btn wa" href="${esc(wa(G.mensajeWhatsapp || "Hola PVA SPORT, quiero cotizar una transmisión"))}" target="_blank" rel="noopener">Cotizar por WhatsApp</a></div>`;
+    document.body.classList.add("ready"); return;
+  }
+  if (!Q.mostrar) $("#preview").classList.remove("hidden");
+  $("#titulo").textContent = Q.titulo || "Cotiza tu transmisión";
+  $("#texto").textContent = Q.texto || "";
+  $("#nota").textContent = Q.nota || "";
+
+  // ---- Opciones ----
+  const pedido = (new URLSearchParams(location.search).get("plan") || "").toLowerCase();
+  const ini = Math.max(0, planes.findIndex(p => p.nombre.toLowerCase() === pedido));
+  $("#plans").innerHTML = planes.map((p, i) => `<label class="opt"><input type="radio" name="plan" value="${i}"${i === ini ? " checked" : ""}><b>${esc(p.nombre)}</b><div class="v">${$$(p.valor)} <small style="display:inline;margin:0">por partido</small></div>${p.detalle ? `<small>${esc(p.detalle)}</small>` : ""}</label>`).join("");
+  const extras = (Q.extras || []).filter(e => e.nombre && num(e.valor) != null);
+  const zonas = (Q.zonas || []).filter(z => z.nombre);
+  const horarios = (Q.horarios || []).filter(h => h.nombre);
+  const fill = (sel, arr) => { $(sel).innerHTML = arr.map((o, i) => `<option value="${i}">${esc(o.nombre)}${num(o.recargo) ? ` (+${$$(o.recargo)})` : num(o.recargo) == null ? " (a convenir)" : ""}</option>`).join(""); if (!arr.length) $(sel).closest(".field").classList.add("hidden"); };
+  fill("#zona", zonas); fill("#horario", horarios);
+  const descs = (Q.descuentos || []).filter(d => num(d.desde) && num(d.porcentaje)).sort((a, b) => a.desde - b.desde);
+
+  let n = 1;
+  const plan = () => planes[+document.querySelector("input[name=plan]:checked").value];
+  const incluido = (e, p) => (e.incluidoEn || []).some(x => String(x).trim().toLowerCase() === p.nombre.toLowerCase());
+
+  function drawExtras() {
+    const p = plan(), sel = new Set([...document.querySelectorAll("#extras input:checked:not(:disabled)")].map(i => +i.value));
+    $("#extras").innerHTML = extras.length ? extras.map((e, i) => {
+      const inc = incluido(e, p);
+      return `<label class="ex${inc ? " inc" : ""}"><input type="checkbox" value="${i}"${inc ? " checked disabled" : sel.has(i) ? " checked" : ""}><span>${esc(e.nombre)}${e.tipo === "fijo" ? "<small>Valor único, no por partido</small>" : ""}</span><em>${inc ? "Incluido" : "+" + $$(e.valor)}</em></label>`;
+    }).join("") : `<p class="note">Este plan no tiene extras disponibles.</p>`;
+    $("#extras").closest(".step").classList.toggle("hidden", !extras.length);
+  }
+
+  function calc() {
+    const p = plan(), z = zonas[+$("#zona").value], h = horarios[+$("#horario").value];
+    const sel = [...document.querySelectorAll("#extras input:checked:not(:disabled)")].map(i => extras[+i.value]);
+    const L = [[`Plan ${p.nombre} × ${n}`, p.valor * n]];
+    let porPartido = 0, fijo = 0;
+    sel.forEach(e => { if (e.tipo === "fijo") { fijo += +e.valor; L.push([e.nombre, +e.valor]); } else { porPartido += +e.valor; L.push([`${e.nombre} × ${n}`, e.valor * n]); } });
+    const zr = num(z?.recargo), hr = num(h?.recargo);
+    if (zr) L.push([`Traslado: ${z.nombre} × ${n}`, zr * n]);
+    if (hr) L.push([`${h.nombre} × ${n}`, hr * n]);
+    const sub = (p.valor + porPartido + (zr || 0) + (hr || 0)) * n + fijo;
+    const d = [...descs].reverse().find(x => n >= x.desde);
+    const desc = d ? Math.round(sub * d.porcentaje / 100 / 100) * 100 : 0;
+    const total = sub - desc;
+    const convenir = (z && zr == null) || (h && hr == null);
+    return { p, z, h, sel, L, sub, d, desc, total, convenir };
+  }
+
+  function render() {
+    const r = calc();
+    $("#n").textContent = n;
+    $("#menos").disabled = n <= 1;
+    const next = descs.find(x => n < x.desde);
+    $("#hint").textContent = r.d ? `✓ ${r.d.porcentaje}% de descuento aplicado` : next ? `Desde ${next.desde} partidos: ${next.porcentaje}% de descuento` : "";
+    $("#tlabel").textContent = r.convenir ? "Total estimado + traslado a convenir" : `Total${n > 1 ? ` por ${n} partidos` : ""}`;
+    $("#tval").textContent = $$(r.total);
+    $("#tsin").textContent = r.desc ? $$(r.sub) : "";
+    $("#detalle").innerHTML = r.L.map(([a, b]) => `<tr><td>${esc(a)}</td><td>${$$(b)}</td></tr>`).join("")
+      + (r.desc ? `<tr class="d"><td>Descuento ${r.d.porcentaje}%</td><td>−${$$(r.desc)}</td></tr>` : "")
+      + (r.convenir ? `<tr><td>Traslado u horario</td><td>A convenir</td></tr>` : "");
+  }
+
+  document.querySelectorAll("input[name=plan]").forEach(i => i.onchange = () => { drawExtras(); render(); });
+  $("#extras").onchange = render;
+  $("#zona").onchange = $("#horario").onchange = render;
+  $("#menos").onclick = () => { if (n > 1) { n--; render(); } };
+  $("#mas").onclick = () => { if (n < 50) { n++; render(); } };
+  drawExtras(); render();
+  $("#total").classList.remove("hidden");
+
+  // ---- Aceptar y agendar ----
+  const calLink = /^https:\/\//i.test(String(Q.calcom || "").trim()) ? String(Q.calcom).trim() : "";
+  let codigo = "", resumen = "";
+  if (!calLink) { $("#f-email").classList.add("hidden"); $("#go").textContent = "Agendar por WhatsApp"; $("#go").classList.add("wa"); }
+
+  $("#aceptar").onclick = () => {
+    const r = calc(), f = new Date();
+    codigo = `PVA-${String(f.getFullYear()).slice(2)}${String(f.getMonth() + 1).padStart(2, "0")}${String(f.getDate()).padStart(2, "0")}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`;
+    const vence = new Date(f.getTime() + (num(Q.validezDias) || 7) * 864e5).toLocaleDateString("es-CL");
+    resumen = [
+      `Plan ${r.p.nombre} · ${n} partido${n > 1 ? "s" : ""}`,
+      r.sel.length ? `Extras: ${r.sel.map(e => e.nombre).join(", ")}` : "",
+      r.z ? `Lugar: ${r.z.nombre}` : "", r.h ? `Horario: ${r.h.nombre}` : "",
+      r.desc ? `Descuento: ${r.d.porcentaje}%` : "",
+      `Total: ${$$(r.total)}${r.convenir ? " + traslado a convenir" : ""}`,
+      `Válido hasta: ${vence}`,
+    ].filter(Boolean).join("\n");
+    $("#code").textContent = "Cotización " + codigo;
+    $("#sum").textContent = resumen;
+    $("#err").textContent = "";
+    $("#sheet").classList.remove("hidden");
+    setTimeout(() => $("#nombre").focus(), 50);
+  };
+  const cerrar = () => $("#sheet").classList.add("hidden");
+  $("#cerrar").onclick = cerrar;
+  $("#sheet").onclick = e => { if (e.target.id === "sheet") cerrar(); };
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
+
+  $("#form").onsubmit = e => {
+    e.preventDefault();
+    const nombre = $("#nombre").value.trim(), equipo = $("#equipo").value.trim(), email = $("#email").value.trim();
+    if (!nombre) { $("#err").textContent = "Escribe tu nombre."; return $("#nombre").focus(); }
+    if (calLink && email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { $("#err").textContent = "Revisa el correo."; return $("#email").focus(); }
+    const notas = `Cotización ${codigo}\n${equipo ? "Equipo: " + equipo + "\n" : ""}${resumen}`;
+    let url;
+    if (calLink) {
+      const u = new URL(calLink);
+      u.searchParams.set("name", nombre);
+      if (email) u.searchParams.set("email", email);
+      u.searchParams.set("notes", notas);
+      url = u.toString();
+    } else {
+      url = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
+    }
+    window.open(url, "_blank", "noopener");
+    cerrar();
+  };
+  document.body.classList.add("ready");
+})();
+</script>
+</body>
+</html>

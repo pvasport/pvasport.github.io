@@ -180,5 +180,124 @@
     "botonWhatsapp": "Cotiza tu transmisión",
     "mostrarProximo": true,
     "extra": []
+  },
+  "cotizador": {
+    "mostrar": false,
+    "titulo": "Cotiza tu transmisión",
+    "texto": "Elige el plan y los extras, y ve el valor al instante. Si te acomoda, agenda tu partido en el mismo momento.",
+    "calcom": "",
+    "validezDias": 7,
+    "nota": "Valores referenciales por partido. El traslado fuera de las zonas indicadas se cotiza aparte.",
+    "planes": [
+      {
+        "nombre": "Básico",
+        "valor": 30000,
+        "detalle": "Streaming HD, marcador, repeticiones, una cámara"
+      },
+      {
+        "nombre": "Pro",
+        "valor": 60000,
+        "detalle": "Todo el Básico + relato y comentarista + grabación 4K"
+      },
+      {
+        "nombre": "Premium",
+        "valor": 80000,
+        "detalle": "Todo el Pro + hasta 4 cámaras, dron, replay multicámara y entrevistas"
+      }
+    ],
+    "extras": [
+      {
+        "nombre": "Relato y comentarista",
+        "valor": 20000,
+        "tipo": "partido",
+        "incluidoEn": [
+          "Pro",
+          "Premium"
+        ]
+      },
+      {
+        "nombre": "Grabación 4K del partido",
+        "valor": 10000,
+        "tipo": "partido",
+        "incluidoEn": [
+          "Pro",
+          "Premium"
+        ]
+      },
+      {
+        "nombre": "Cámara adicional",
+        "valor": 10000,
+        "tipo": "partido",
+        "incluidoEn": [
+          "Premium"
+        ]
+      },
+      {
+        "nombre": "Cámara de dron",
+        "valor": 20000,
+        "tipo": "partido",
+        "incluidoEn": [
+          "Premium"
+        ]
+      },
+      {
+        "nombre": "Entrevistas pre y post partido",
+        "valor": 10000,
+        "tipo": "partido",
+        "incluidoEn": [
+          "Premium"
+        ]
+      },
+      {
+        "nombre": "Resumen de goles para redes",
+        "valor": 10000,
+        "tipo": "partido",
+        "incluidoEn": []
+      },
+      {
+        "nombre": "Logos de auspiciadores en pantalla",
+        "valor": 10000,
+        "tipo": "fijo",
+        "incluidoEn": []
+      }
+    ],
+    "zonas": [
+      {
+        "nombre": "Viña del Mar, Valparaíso, Concón",
+        "recargo": 0
+      },
+      {
+        "nombre": "Quilpué, Villa Alemana",
+        "recargo": 5000
+      },
+      {
+        "nombre": "Limache, Quillota, La Calera",
+        "recargo": 10000
+      },
+      {
+        "nombre": "Otra zona",
+        "recargo": null
+      }
+    ],
+    "horarios": [
+      {
+        "nombre": "Día (antes de las 20:00)",
+        "recargo": 0
+      },
+      {
+        "nombre": "Noche (desde las 20:00)",
+        "recargo": 10000
+      }
+    ],
+    "descuentos": [
+      {
+        "desde": 3,
+        "porcentaje": 10
+      },
+      {
+        "desde": 6,
+        "porcentaje": 15
+      }
+    ]
   }
 }
