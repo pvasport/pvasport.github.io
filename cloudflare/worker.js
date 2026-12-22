@@ -6,6 +6,8 @@
 // Este archivo no contiene ninguna clave: puede estar público sin riesgo.
 
 const ORIGENES = ["https://pvasport.github.io"]; // sitios autorizados a enviar avisos
+const SITIO = "https://pvasport.github.io";       // de aquí se leen tus precios reales (config.json)
+const MAX_BYTES = 8000;                            // tamaño máximo de una solicitud
 const MAX = { nombre: 80, equipo: 80, tel: 15, resumen: 1000, agenda: 120, cancha: 120 };
 const LIMITES = {
   ipMinuto: 1,      // avisos por minuto desde una misma conexión
@@ -35,6 +37,40 @@ async function lleno(clave, limite) {
   if (!r) return false;
   try { const { n, vence } = await r.json(); return vence > Date.now() && n >= limite; } catch { return false; }
 }
+// Recalcula el total con tus precios publicados, igual que el cotizador. Devuelve null si la selección no existe.
+async function precioOficial(sel, hora) {
+  const r = await fetch(`${SITIO}/config.json?v=${Date.now()}`, { cf: { cacheTtl: 30 } });
+  if (!r.ok) return null;
+  const Q = (await r.json()).cotizador || {};
+  const num = v => (v === "" || v == null || isNaN(+v)) ? null : +v;
+  const low = s => String(s ?? "").trim().toLowerCase();
+  const du = (Q.duraciones || []).find(d => num(d.minutos) === num(sel?.minutos) && num(d.valor) != null);
+  const p = (Q.planes || []).find(x => x.nombre && x.nombre === sel?.plan);
+  if (!du || !p) return null;
+  const solo = (du.soloPlanes || []).map(low).filter(Boolean);
+  if (solo.length && !solo.includes(low(p.nombre))) return null;
+  const n = Math.max(1, Math.min(50, parseInt(sel.n) || 1));
+  const pedidos = Array.isArray(sel.extras) ? sel.extras.map(String) : [];
+  const extras = (Q.extras || []).filter(e => e.nombre && num(e.valor) != null && pedidos.includes(e.nombre)
+    && !(e.incluidoEn || []).some(x => low(x) === low(p.nombre)));
+  const z = (Q.zonas || []).find(x => x.nombre && x.nombre === sel.zona);
+  const hs = (Q.horarios || []).filter(x => x.nombre);
+  let h;
+  if (hs.length && hs.every(x => /^\d{2}:\d{2}$/.test(x.desde || ""))) {
+    const hv = /^\d{2}:\d{2}$/.test(hora || "") ? hora : "12:00"; let best = -1;
+    hs.forEach((x, i) => { if (x.desde <= hv && (best < 0 || x.desde >= hs[best].desde)) best = i; });
+    h = hs[best < 0 ? 0 : best];
+  } else h = hs.find(x => x.nombre === sel.horario) || hs[0];
+  let porPartido = 0, fijo = 0;
+  extras.forEach(e => { if (e.tipo === "fijo") fijo += +e.valor; else porPartido += +e.valor; });
+  const zr = num(z?.recargo), hr = num(h?.recargo);
+  const sub = (+du.valor + (num(p.adicional) || 0) + porPartido + (zr || 0) + (hr || 0)) * n + fijo;
+  const d = (Q.descuentos || []).filter(x => num(x.desde) && num(x.porcentaje)).sort((a, b) => b.desde - a.desde).find(x => n >= x.desde);
+  return { total: sub - (d ? Math.round(sub * d.porcentaje / 100 / 100) * 100 : 0), convenir: (z && zr == null) || (h && hr == null) };
+}
+const clp = v => "$" + Math.round(v).toLocaleString("es-CL");
+// Quita enlaces de los textos libres para que nadie pueda colarte un link engañoso en el aviso
+const sinLinks = s => s.replace(/\b(?:https?:\/\/|www\.)\S+/gi, "[enlace eliminado]");
 const iguales = (a, b) => { a = String(a); b = String(b); let x = a.length ^ b.length; for (let i = 0; i < Math.max(a.length, b.length); i++) x |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0); return x === 0; };
 
 export default {
@@ -81,14 +117,17 @@ export default {
     if (!permitido) return resp(403, { error: "Origen no permitido" });
     if (!env.TELEFONO || !env.APIKEY) return resp(500, { error: "Faltan TELEFONO o APIKEY en el Worker" });
 
+    if (Number(req.headers.get("Content-Length") || 0) > MAX_BYTES) return resp(413, { error: "Solicitud demasiado grande" });
     let d;
-    try { d = await req.json(); } catch { return resp(400, { error: "Datos inválidos" }); }
+    try { const texto = await req.text(); if (texto.length > MAX_BYTES) return resp(413, { error: "Solicitud demasiado grande" }); d = JSON.parse(texto); }
+    catch { return resp(400, { error: "Datos inválidos" }); }
+    if (!d || typeof d !== "object" || Array.isArray(d)) return resp(400, { error: "Datos inválidos" });
 
     // Limpieza: texto plano, sin caracteres de control, con largo máximo
     const t = (v, n) => String(v ?? "").replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, n);
-    const codigo = t(d.codigo, 20), nombre = t(d.nombre, MAX.nombre), equipo = t(d.equipo, MAX.equipo);
+    const codigo = t(d.codigo, 20), nombre = sinLinks(t(d.nombre, MAX.nombre)), equipo = sinLinks(t(d.equipo, MAX.equipo));
     const tel = t(d.tel, MAX.tel).replace(/\D/g, "");
-    const resumen = t(d.resumen, MAX.resumen), agenda = t(d.agenda, MAX.agenda), cancha = t(d.cancha, MAX.cancha);
+    const resumen = sinLinks(t(d.resumen, MAX.resumen)), agenda = t(d.agenda, MAX.agenda), cancha = sinLinks(t(d.cancha, MAX.cancha));
     const fecha = /^\d{4}-\d{2}-\d{2}$/.test(d.fecha) ? d.fecha : "", hora = /^\d{2}:\d{2}$/.test(d.hora) ? d.hora : "";
     const duracion = Math.min(300, Math.max(30, Number(d.duracion) || 90));
 
@@ -125,6 +164,15 @@ export default {
         location: cancha, details: `Cotización ${codigo} · ${nombre}${tel ? " · +" + tel : ""}` });
     }
 
+    // Control del precio: se recalcula con tus precios publicados (el total que llega del navegador podría estar alterado)
+    let control = "⚠️ No se pudo verificar el total: revísalo antes de confirmar";
+    try {
+      const of = await precioOficial(d.sel || {}, hora);
+      const enviado = Number(d.sel?.total);
+      if (of && enviado === of.total) control = `✅ Total verificado con tus precios: ${clp(of.total)}${of.convenir ? " + a convenir" : ""}`;
+      else if (of) control = `⚠️ ALERTA: el cliente vio ${isFinite(enviado) ? clp(enviado) : "otro valor"}, pero con tus precios son ${clp(of.total)}. Revisa antes de confirmar`;
+    } catch {}
+
     const msg = [
       "🎥 *Nueva cotización aceptada*",
       `*${codigo}*`,
@@ -134,6 +182,7 @@ export default {
       tel ? `💬 Responder: https://wa.me/${tel}` : "",
       "",
       resumen,
+      control,
       "",
       agenda ? `✅ ${agenda}` : "",
       calendario ? `🗓️ Agregar a tu calendario: ${calendario}` : "",
@@ -141,7 +190,7 @@ export default {
 
     try {
       const r = await callmebot(msg);
-      if (!r.ok) return resp(502, { error: "CallMeBot no envió el mensaje", detalle: r.respuesta });
+      if (!r.ok) { console.log("CallMeBot:", r.respuesta); return resp(502, { error: "No se pudo enviar el aviso" }); }
       return resp(200, { ok: true });
     } catch {
       return resp(502, { error: "No se pudo contactar a CallMeBot" });

@@ -2,6 +2,8 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob: https:; connect-src 'self' blob: https://*.workers.dev; frame-src https://challenges.cloudflare.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cotiza tu transmisión · PVA SPORT</title>
 <meta name="description" content="Cotiza en línea la transmisión de tu partido y agenda la fecha con PVA SPORT.">
@@ -363,7 +365,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   // ---- Aceptar y agendar ----
   const https = v => /^https:\/\//i.test(String(v || "").trim()) ? String(v).trim() : "";
   const aviso = https(Q.avisos);
-  let codigo = "", resumen = "", evento = null;
+  let codigo = "", resumen = "", evento = null, seleccion = null;
   if (!aviso) { $("#f-tel").classList.add("hidden"); $("#go").textContent = "Agendar por WhatsApp"; $("#go").classList.add("wa"); }
   // Verificación anti-robots (Cloudflare Turnstile): solo si hay clave pública configurada
   const tsKey = aviso && /^[\w-]{10,}$/.test(String(Q.turnstile || "").trim()) ? String(Q.turnstile).trim() : "";
@@ -435,6 +437,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
       `Total: ${$$(r.total)}${r.convenir ? " + traslado a convenir" : ""}`,
       `Válido hasta: ${vence}`,
     ].filter(Boolean).join("\n");
+    seleccion = { minutos: r.du.minutos, plan: r.p.nombre, extras: r.sel.map(e => e.nombre), zona: r.z?.nombre || "", horario: r.h?.nombre || "", n, total: r.total };
     evento = { codigo, fecha, hora, cancha, dura, ini, fin: new Date(ini.getTime() + dura * 6e4), lugar: cancha,
       titulo: `PVA SPORT · Transmisión ${r.du.minutos}' por lado`, detalle: `Cotización ${codigo}\n${resumen}` };
     $("#code").textContent = "Cotización " + codigo;
@@ -462,7 +465,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     const waLink = wa(`Hola PVA SPORT, acepto la cotización y quiero agendar.\n\nNombre: ${nombre}\n${notas}`);
     // Aviso automático por WhatsApp al dueño (vía Cloudflare Worker)
     const enviar = () => fetch(aviso, { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ codigo, nombre, equipo, tel, resumen, fecha: evento.fecha, hora: evento.hora, cancha: evento.cancha, duracion: evento.dura,
+      body: JSON.stringify({ codigo, nombre, equipo, tel, resumen, fecha: evento.fecha, hora: evento.hora, cancha: evento.cancha, duracion: evento.dura, sel: seleccion,
         web: $("#web").value, t: Date.now() - abierto, turnstile: tsToken, agenda: "Confirma la fecha con el cliente" }) });
     const recordatorio = [{ href: gcal(evento), texto: "📅 Agregar a Google Calendar" }, { href: ics(evento), texto: "🔔 Descargar recordatorio (iPhone/otros)", cls: "ghost", descarga: `partido-${codigo}.ics` }];
     if (aviso) {
