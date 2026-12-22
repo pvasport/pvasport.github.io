@@ -59,6 +59,22 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
 .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .row .full{grid-column:1/-1}
 .field input[type=date],.field input[type=time]{min-height:48px;color-scheme:dark}
+.pick{width:100%;display:flex;align-items:center;gap:10px;padding:14px;border-radius:10px;border:1.5px solid var(--line);background:var(--ink2);text-align:left;cursor:pointer;min-height:52px;font-size:1rem}
+.pick:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pick.set{border-color:var(--red-hi)}
+.pick #pick-txt{flex:1;color:var(--muted)}.pick.set #pick-txt{color:var(--txt);font-weight:700}
+.pk-arr{font-size:1.4rem;color:var(--muted)}
+.w-sel{color:var(--red-hi);font-weight:700;margin:4px 0 12px;min-height:1.2em}
+.wlabels{display:grid;grid-template-columns:2.2fr 1fr 1fr;gap:6px;text-align:center;font-size:.72rem;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.wheels{position:relative;display:grid;grid-template-columns:2.2fr 1fr 1fr;gap:6px;height:220px;user-select:none;-webkit-user-select:none}
+.wheel{height:220px;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative;z-index:1;
+  -webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.wheel::-webkit-scrollbar{display:none}
+.wheel:focus-visible{outline:2px solid #fff;outline-offset:-2px;border-radius:8px}
+.wheel .pad{height:88px}
+.wi{height:44px;line-height:44px;text-align:center;scroll-snap-align:center;font-size:1.05rem;color:var(--muted);cursor:pointer;white-space:nowrap;transition:color .15s,font-size .15s}
+.wi.on{color:var(--txt);font-weight:800;font-size:1.2rem}
+.band{position:absolute;left:0;right:0;top:88px;height:44px;border-radius:10px;background:rgba(160,1,1,.22);border:1px solid rgba(212,22,28,.5);pointer-events:none;z-index:0}
 .err1{color:#ff7b7b;font-size:.88rem;margin-top:8px;min-height:1.1em}
 @media(max-width:560px){.row{grid-template-columns:1fr}}
 .field label{display:block;font-size:.82rem;font-weight:600;margin-bottom:6px;color:var(--muted)}
@@ -119,8 +135,10 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   <section class="step"><h2><i>3</i>Agrega extras</h2><div class="extras" id="extras"></div></section>
   <section class="step" id="paso4"><h2><i>4</i>Fecha y lugar del partido</h2>
     <div class="row">
-      <div class="field"><label for="fecha">Fecha</label><input id="fecha" type="date" required></div>
-      <div class="field"><label for="hora">Hora de inicio</label><input id="hora" type="time" step="300" required><div class="hint" id="hhint"></div></div>
+      <div class="field full"><label for="pick">Fecha y hora del partido</label>
+        <button type="button" class="pick" id="pick" aria-haspopup="dialog"><span class="pk-ico">📅</span><span id="pick-txt">Toca para elegir día y hora</span><span class="pk-arr">›</span></button>
+        <input type="hidden" id="fecha"><input type="hidden" id="hora">
+        <div class="hint" id="hhint"></div></div>
       <div class="field full"><label for="cancha">Cancha o dirección</label><input id="cancha" maxlength="120" placeholder="Ej: Estadio Sausalito, Viña del Mar" autocomplete="street-address"></div>
       <div class="field"><label for="zona">Comuna o zona</label><select id="zona"></select></div>
       <div class="field" id="f-horario"><label for="horario">Horario</label><select id="horario"></select></div>
@@ -140,6 +158,21 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
       <button class="btn" id="aceptar" type="button">Acepto, agendar</button>
     </div>
     <details class="det"><summary>Ver detalle</summary><table id="detalle"></table></details>
+  </div>
+</div>
+
+<div class="sheet hidden" id="wsheet" role="dialog" aria-modal="true" aria-labelledby="w-t">
+  <div class="card">
+    <h3 id="w-t">¿Cuándo es el partido?</h3>
+    <p class="w-sel" id="w-sel"></p>
+    <div class="wlabels"><span>Día</span><span>Hora</span><span>Min</span></div>
+    <div class="wheels">
+      <div class="wheel" id="w-dia" role="listbox" aria-label="Día"></div>
+      <div class="wheel" id="w-h" role="listbox" aria-label="Hora"></div>
+      <div class="wheel" id="w-m" role="listbox" aria-label="Minutos"></div>
+      <div class="band" aria-hidden="true"></div>
+    </div>
+    <div class="acts"><button class="btn" type="button" id="w-ok">Listo</button><button class="btn ghost" type="button" id="w-cancel">Cancelar</button></div>
   </div>
 </div>
 
@@ -216,9 +249,50 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   // Fecha mínima (anticipación) y rango de horas permitido
   const hoyISO = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
   const minFecha = hoyISO(new Date(Date.now() + (num(Q.anticipacionDias) ?? 1) * 864e5));
-  $("#fecha").min = minFecha;
-  if (hhmm(Q.horaDesde)) $("#hora").min = Q.horaDesde;
-  if (hhmm(Q.horaHasta)) $("#hora").max = Q.horaHasta;
+  // ---- Selector de fecha y hora con ruedas (pensado para celular) ----
+  const H = 44, DIAS_MAX = 180;
+  const desde = hhmm(Q.horaDesde) || "00:00", hasta = hhmm(Q.horaHasta) || "23:59";
+  const fmtDia = iso => { const d = new Date(iso + "T12:00"); const t = d.toLocaleDateString("es-CL", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
+    return iso === hoyISO(new Date(Date.now() + 864e5)) ? "Mañana · " + t : t; };
+  const dias = [...Array(DIAS_MAX)].map((_, i) => { const iso = hoyISO(new Date(new Date(minFecha + "T12:00").getTime() + i * 864e5)); return { v: iso, t: fmtDia(iso) }; });
+  const horas = []; for (let x = +desde.slice(0, 2); x <= +hasta.slice(0, 2); x++) horas.push({ v: String(x).padStart(2, "0"), t: String(x).padStart(2, "0") });
+  const mins = ["00", "15", "30", "45"].map(m => ({ v: m, t: m }));
+  function rueda(el, items, cambio) {
+    el.innerHTML = '<div class="pad"></div>' + items.map((it, i) => `<div class="wi" role="option" data-i="${i}">${esc(it.t)}</div>`).join("") + '<div class="pad"></div>';
+    el.tabIndex = 0;
+    let idx = 0, t;
+    const marcar = () => el.querySelectorAll(".wi").forEach((d, i) => { d.classList.toggle("on", i === idx); d.setAttribute("aria-selected", i === idx); });
+    const ir = (i, suave) => { idx = Math.max(0, Math.min(items.length - 1, i)); el.scrollTo({ top: idx * H, behavior: suave ? "smooth" : "auto" }); marcar(); cambio(); };
+    el.addEventListener("scroll", () => {
+      const i = Math.max(0, Math.min(items.length - 1, Math.round(el.scrollTop / H)));
+      if (i !== idx) { idx = i; marcar(); cambio(); if (navigator.vibrate) navigator.vibrate(4); }
+      clearTimeout(t); t = setTimeout(() => { if (Math.abs(el.scrollTop - idx * H) > 1) el.scrollTo({ top: idx * H, behavior: "smooth" }); }, 120);
+    }, { passive: true });
+    el.addEventListener("click", e => { const d = e.target.closest(".wi"); if (d) ir(+d.dataset.i, true); });
+    el.addEventListener("keydown", e => { const k = { ArrowDown: 1, ArrowUp: -1, PageDown: 5, PageUp: -5 }[e.key]; if (k) { e.preventDefault(); ir(idx + k, true); } });
+    return { get: () => items[idx].v, set: v => { const i = items.findIndex(x => x.v === v); ir(i < 0 ? 0 : i, false); } };
+  }
+  const wsel = () => { $("#w-sel").textContent = `${dias.find(d => d.v === wDia.get()).t} · ${wH.get()}:${wM.get()} hrs`; };
+  const wDia = rueda($("#w-dia"), dias, () => wDia && wH && wM && wsel());
+  const wH = rueda($("#w-h"), horas, () => wDia && wH && wM && wsel());
+  const wM = rueda($("#w-m"), mins, () => wDia && wH && wM && wsel());
+  const abrirRuedas = () => {
+    $("#wsheet").classList.remove("hidden");
+    const [hh, mm] = (hhmm($("#hora").value) || (desde > "15:00" ? desde : "15:00")).split(":");
+    requestAnimationFrame(() => { wDia.set($("#fecha").value || minFecha); wH.set(hh); wM.set(["00", "15", "30", "45"].includes(mm) ? mm : "00"); wsel(); $("#w-dia").focus({ preventScroll: true }); });
+  };
+  const cerrarRuedas = () => { $("#wsheet").classList.add("hidden"); $("#pick").focus({ preventScroll: true }); };
+  $("#pick").onclick = abrirRuedas;
+  $("#w-cancel").onclick = cerrarRuedas;
+  $("#wsheet").addEventListener("click", e => { if (e.target.id === "wsheet") cerrarRuedas(); });
+  $("#w-ok").onclick = () => {
+    let hora = `${wH.get()}:${wM.get()}`;
+    if (hora > hasta) hora = hasta; if (hora < desde) hora = desde;
+    $("#fecha").value = wDia.get(); $("#hora").value = hora;
+    $("#pick-txt").textContent = `${dias.find(d => d.v === wDia.get()).t} · ${hora} hrs`;
+    $("#pick").classList.add("set"); $("#err1").textContent = "";
+    cerrarRuedas(); render();
+  };
   const descs = (Q.descuentos || []).filter(d => num(d.desde) && num(d.porcentaje)).sort((a, b) => a.desde - b.desde);
 
   let n = 1;
@@ -279,9 +353,8 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
     if (document.querySelector("input[name=plan]:checked").disabled) { const f = radios.find(r => !r.disabled); if (f) { f.checked = true; drawExtras(); } }
   }
   $("#durs").onchange = () => { limitar(); render(); };
-  $("#zona").onchange = $("#horario").onchange = $("#hora").onchange = render;
-  $("#hora").oninput = render;
-  ["#fecha", "#hora", "#cancha"].forEach(s => $(s).addEventListener("input", () => $("#err1").textContent = ""));
+  $("#zona").onchange = $("#horario").onchange = render;
+  $("#cancha").addEventListener("input", () => $("#err1").textContent = "");
   $("#menos").onclick = () => { if (n > 1) { n--; render(); } };
   $("#mas").onclick = () => { if (n < 50) { n++; render(); } };
   limitar(); drawExtras(); render();
@@ -342,10 +415,10 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   $("#aceptar").onclick = () => {
     const falta = (s, m) => { $("#err1").textContent = m; $(s).scrollIntoView({ behavior: "smooth", block: "center" }); setTimeout(() => $(s).focus(), 300); };
     const fecha = $("#fecha").value, hora = hhmm($("#hora").value), cancha = $("#cancha").value.trim();
-    if (!fecha) return falta("#fecha", "Elige la fecha del partido.");
-    if (fecha < minFecha) return falta("#fecha", `La fecha más próxima disponible es ${new Date(minFecha + "T12:00").toLocaleDateString("es-CL")}.`);
-    if (!hora) return falta("#hora", "Elige la hora de inicio.");
-    if ((hhmm(Q.horaDesde) && hora < Q.horaDesde) || (hhmm(Q.horaHasta) && hora > Q.horaHasta)) return falta("#hora", `Transmitimos entre las ${Q.horaDesde || "00:00"} y las ${Q.horaHasta || "23:59"} hrs.`);
+    if (!fecha) return falta("#pick", "Elige la fecha y hora del partido.");
+    if (fecha < minFecha) return falta("#pick", `La fecha más próxima disponible es ${new Date(minFecha + "T12:00").toLocaleDateString("es-CL")}.`);
+    if (!hora) return falta("#pick", "Elige la hora de inicio.");
+    if ((hhmm(Q.horaDesde) && hora < Q.horaDesde) || (hhmm(Q.horaHasta) && hora > Q.horaHasta)) return falta("#pick", `Transmitimos entre las ${desde} y las ${hasta} hrs.`);
     if (!cancha) return falta("#cancha", "Escribe la cancha o la dirección del partido.");
     const r = calc(), f = new Date();
     const ini = new Date(`${fecha}T${hora}`), dura = r.du.minutos * 2 + 15;
@@ -375,7 +448,7 @@ h1 .sq{display:inline-block;width:.3em;height:.3em;background:var(--red);margin-
   const cerrar = () => $("#sheet").classList.add("hidden");
   $("#cerrar").onclick = cerrar;
   $("#sheet").onclick = e => { if (e.target.id === "sheet") cerrar(); };
-  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrar(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { if (!$("#wsheet").classList.contains("hidden")) cerrarRuedas(); else cerrar(); } });
 
   $("#form").onsubmit = async e => {
     e.preventDefault();
